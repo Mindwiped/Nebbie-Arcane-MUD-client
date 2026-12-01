@@ -833,3 +833,21 @@ describe('slot dei pezzi doppi', () => {
     ]);
   });
 });
+
+describe('parola chiave modificata dal pannello', () => {
+  it('salva, avvisa delle chiavi simili e torna automatica se vuota', () => {
+    const { gear, infos } = mud(cfgAB(), {});
+    const saved: GearConfig[] = [];
+    gear.onSave = (c) => void saved.push(c);
+    const auto = gear.keyOf('Un Anello dei nani');
+    expect(auto.manuale).toBe(false);
+    expect(gear.setKey('Un Anello dei nani', ' Anellino ')).toBeNull();
+    expect(gear.keyOf('Un Anello dei nani')).toEqual({ parola: 'anellino', manuale: true });
+    expect(saved.at(-1)?.chiavi['Un Anello dei nani']).toBe('anellino');
+    expect(gear.setKey('Un Anello dei nani', 'due parole')).toBe('una parola sola, senza spazi');
+    gear.setKey('Un Anello dei nani', 'pri');
+    expect(infos.at(-1)).toMatch(/pri assomiglia alla chiave di Il focus a prisma instabile/);
+    expect(gear.setKey('Un Anello dei nani', '')).toBeNull();
+    expect(gear.keyOf('Un Anello dei nani')).toEqual(auto);
+  });
+});

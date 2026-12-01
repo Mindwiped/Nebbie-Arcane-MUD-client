@@ -2,6 +2,17 @@
 
 ## Non rilasciato
 
+### Vestiario: parola chiave modificabile dal pannello (2026-12-01)
+- Nel pannello Equipaggiamento, aprendo un set, accanto a ogni pezzo c'è la sua parola chiave
+  (blu se scritta a mano) e un tasto ✎: si scrive la parola, Invio o Salva la memorizza, Esc
+  annulla. Vuota = torna quella scelta dal client. Se assomiglia alla chiave di un altro pezzo
+  dei set (il MUD prende anche l'inizio di una parola) compare un avviso.
+
+### Percorsi: i comandi scritti durante un percorso vanno in coda (2026-11-27)
+- Un comando scritto mentre gira un percorso (o un'altra sequenza) non lo ferma più: va in coda
+  e parte quando la sequenza finisce o si ferma. Prima il suo prompt veniva preso come risposta
+  al passo, il passo risultava fallito e il percorso si interrompeva.
+
 ### Pronto per GitHub (2026-11-25)
 - Licenza MIT (Mindwiped), README nuovo con certificato di firma e primo avvio spiegati passo
   passo, guida ai pannelli in `docs/GUIDA.md`.

@@ -583,6 +583,43 @@ export class Gear {
   }
 
   /** Toglie un pezzo da un set (dal pannello). */
+  /** Parola chiave usata per un oggetto: quella scritta a mano o quella scelta dal client. */
+  keyOf(nome: string): { parola: string; manuale: boolean } {
+    return { parola: keyword(nome, this.cfg), manuale: !!this.cfg.chiavi[nome] };
+  }
+
+  /**
+   * Imposta a mano la parola chiave di un oggetto (dal pannello, richiesta del 2026-12-01);
+   * vuota = torna quella scelta dal client. Restituisce un errore da mostrare, o null.
+   */
+  setKey(nome: string, parola: string): string | null {
+    const k = parola.trim().toLowerCase();
+    if (/\s/.test(k)) return 'una parola sola, senza spazi';
+    if (!k) {
+      delete this.cfg.chiavi[nome];
+      this.save();
+      this.msg(`${nome}: parola chiave di nuovo automatica (${keyword(nome, this.cfg)})`);
+      return null;
+    }
+    this.cfg.chiavi[nome] = k;
+    this.save();
+    this.msg(`${nome}: parola chiave ${k}`);
+    // il MUD prende anche l'inizio di una parola: avvisa se un altro pezzo dei set la condivide
+    const altri = new Set(
+      Object.values(this.cfg.sets)
+        .flat()
+        .map((p) => p.nome),
+    );
+    altri.delete(nome);
+    const doppi = [...altri].filter((n) => {
+      const o = keyword(n, this.cfg);
+      return o.startsWith(k) || k.startsWith(o);
+    });
+    if (doppi.length)
+      this.msg(`attenzione: ${k} assomiglia alla chiave di ${doppi.join(', ')}`, 'warn');
+    return null;
+  }
+
   removePiece(nome: string, index: number): void {
     const set = this.cfg.sets[nome];
     if (!set?.[index]) return;

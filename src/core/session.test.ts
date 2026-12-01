@@ -517,6 +517,32 @@ describe('Session: percorsi', () => {
     expect(saved.at(-1)?.usati['t:Mantern2']).toBeGreaterThan(0);
   });
 
+  it('un comando scritto durante il percorso va in coda e parte alla fine', async () => {
+    const { session, emit, line, sent, shown } = await connected();
+    session.setPaths({ ...emptyPathsFile(), percorsi: [P('Mantern2', '2w')] });
+    await session.sendInput('vai mantern2');
+    await tick();
+    await session.sendInput('score;look');
+    await tick();
+    expect(sent).toEqual(['w']);
+    expect(shown().at(-1)).toBe('system:In coda, partono a fine percorso Mantern2: score; look');
+    emit({
+      type: 'lines',
+      lines: [...room('Strada').map((t) => line(t)), line('Pg H1 M2 V3 X4>> ', true)],
+    });
+    await tick();
+    expect(sent).toEqual(['w', 'w']);
+    emit({
+      type: 'lines',
+      lines: [...room('Piazza').map((t) => line(t)), line('Pg H1 M2 V3 X4>> ', true)],
+    });
+    await tick();
+    await tick();
+    expect(session.state.sequence).toBeUndefined();
+    expect(sent).toEqual(['w', 'w', 'score', 'look']);
+    expect(session.history.all).toEqual(['vai mantern2', 'score;look']);
+  });
+
   it('una porta chiusa ferma il percorso (riprendibile); la fine di un run no', async () => {
     const { session, emit, line, sent } = await connected();
     session.setPaths({ ...emptyPathsFile(), percorsi: [P('Prova', 'run e,n,n')] });

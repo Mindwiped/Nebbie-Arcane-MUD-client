@@ -12,6 +12,10 @@
 
   let newSet = $state('');
   let openSet = $state<string | undefined>();
+  /** Oggetto di cui si sta modificando la parola chiave, e il testo scritto. */
+  let editKey = $state<string | undefined>();
+  let keyText = $state('');
+  let keyErr = $state('');
 
   const g = $derived(sessionState.gear);
   // La configurazione non è reattiva: si rilegge quando cambia lo stato del vestiario.
@@ -59,6 +63,34 @@
     if (!n || /\s/.test(n)) return;
     session.gear.saveSet(n);
     newSet = '';
+  }
+
+  function keyOf(nome: string) {
+    void sessionState.gear;
+    return session.gear.keyOf(nome);
+  }
+
+  function startKey(nome: string) {
+    editKey = nome;
+    keyText = session.gear.keyOf(nome).parola;
+    keyErr = '';
+  }
+
+  function saveKey() {
+    if (!editKey) return;
+    const err = session.gear.setKey(editKey, keyText);
+    if (err) keyErr = err;
+    else editKey = undefined;
+  }
+
+  function keyKeys(e: KeyboardEvent) {
+    if (e.key === 'Enter') saveKey();
+    else if (e.key === 'Escape') editKey = undefined;
+  }
+
+  function focus(el: HTMLInputElement) {
+    el.focus();
+    el.select();
   }
 
   function del(nome: string) {
@@ -118,9 +150,37 @@
         {#if openSet === s.nome}
           <ul class="pieces">
             {#each s.pezzi as p, i (p.nome + i)}
+              {@const k = keyOf(p.nome)}
               <li class:missing={letto && s.diff.mancano.includes(p.nome)}>
                 <span class="slot">{p.slot ?? ''}</span>
                 <span class="name">{p.nome}</span>
+                {#if editKey === p.nome}
+                  <input
+                    class="key-input"
+                    bind:value={keyText}
+                    onkeydown={keyKeys}
+                    use:focus
+                    spellcheck="false"
+                    aria-label="Parola chiave di {p.nome}"
+                    title="Vuota = torna quella scelta dal client"
+                  />
+                  <button class="primary small" onclick={saveKey}>Salva</button>
+                  <button class="small" onclick={() => (editKey = undefined)}>Annulla</button>
+                {:else}
+                  <code
+                    class="key"
+                    class:manual={k.manuale}
+                    title={k.manuale
+                      ? 'Parola chiave scritta a mano'
+                      : 'Parola chiave scelta dal client'}>{k.parola}</code
+                  >
+                  <button
+                    class="x"
+                    title="Modifica la parola chiave"
+                    aria-label="Modifica la parola chiave di {p.nome}"
+                    onclick={() => startKey(p.nome)}>✎</button
+                  >
+                {/if}
                 <button
                   class="x"
                   title="Togli dal set"
@@ -128,6 +188,9 @@
                 >
               </li>
             {/each}
+            {#if editKey && keyErr && s.pezzi.some((p) => p.nome === editKey)}
+              <li class="key-err">{keyErr}</li>
+            {/if}
             {#if letto && s.diff.inPiu.length}
               <li class="extra">in più addosso: {s.diff.inPiu.join(', ')}</li>
             {/if}
@@ -304,6 +367,29 @@
     background: none;
     color: var(--text-dim);
     padding: 0 4px;
+  }
+  .key {
+    font-size: 11px;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0 4px;
+  }
+  .key.manual {
+    color: var(--c-blue);
+    border-color: var(--c-blue);
+  }
+  .key-input {
+    width: 110px;
+    font-size: 12px;
+    padding: 1px 4px;
+  }
+  .small {
+    font-size: 11px;
+    padding: 1px 6px;
+  }
+  .key-err {
+    color: var(--c-red);
   }
   .link {
     border: 0;

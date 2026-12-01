@@ -209,6 +209,12 @@ export class Session {
   private mapVersion = 0;
   /** Comandi di automatismi arrivati mentre girava una sequenza: partono dopo. */
   private autoQueue: { label: string; raw: string }[] = [];
+  /**
+   * Comandi scritti mentre gira una sequenza: partono quando finisce o si ferma (richiesta del
+   * 2026-11-27). Mandati subito, il loro prompt veniva preso come risposta al passo, il passo
+   * risultava fallito e il percorso si fermava.
+   */
+  private userQueue: string[] = [];
   /** Comandi di automatismi mandati che aspettano ancora il loro prompt. */
   private autoInFlight = 0;
   /** Ultima riga "Prendi … da il corpo": le monete contate subito dopo vengono dal cadavere. */
@@ -385,7 +391,11 @@ export class Session {
     this.executor.onChange = (st) => {
       this.state.sequence = st ?? undefined;
       // Finita (o fermata) una sequenza, partono gli automatismi rimasti in attesa.
-      if (!this.executor.blocking) queueMicrotask(() => this.flushAuto());
+      if (!this.executor.blocking)
+        queueMicrotask(() => {
+          void this.flushUser();
+          this.flushAuto();
+        });
     };
     this.gear = new Gear({
       bus: this.bus,
@@ -591,6 +601,7 @@ export class Session {
     this.keep.reset();
     this.rules.resetStats();
     this.autoQueue = [];
+    this.userQueue = [];
     this.autoInFlight = 0;
   }
 
@@ -1621,6 +1632,7 @@ export class Session {
             this.prevFlags = null;
             this.keep.reset();
             this.autoQueue = [];
+            this.userQueue = [];
             this.autoInFlight = 0;
             if (this.nextAfterAuto) clearTimeout(this.nextAfterAuto);
             this.nextAfterAuto = null;
@@ -1830,6 +1842,19 @@ export class Session {
       this.showEcho(changed ? `${raw} → ${commands.join('; ')}` : raw);
     }
     this.pending = null;
+    if (!this.state.password && this.executor.blocking) {
+      this.userQueue.push(...commands);
+      const s = this.executor.state;
+      this.system(
+        `In coda, partono a fine ${s ? `${s.categoria} ${s.nome}` : 'sequenza'}: ${this.userQueue.join('; ')}`,
+      );
+      return;
+    }
+    await this.sendTyped(commands);
+  }
+
+  /** Manda i comandi scritti dall'utente (già espansi). */
+  private async sendTyped(commands: string[]): Promise<void> {
     for (const text of commands) {
       try {
         await this.backend.send(text);
@@ -1842,6 +1867,15 @@ export class Session {
         this.bus.emit('commandSent', { text });
       }
     }
+  }
+
+  private async flushUser(): Promise<void> {
+    if (this.executor.blocking || !this.userQueue.length) return;
+    const q = this.userQueue;
+    this.userQueue = [];
+    if (this.state.conn !== 'connected') return;
+    this.system(`Comandi in coda: ${q.join('; ')}`);
+    await this.sendTyped(q);
   }
 
   /**
