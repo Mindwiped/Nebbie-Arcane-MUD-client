@@ -2,6 +2,78 @@
 
 ## Non rilasciato
 
+### Trigger: il testo del MUD non può aggiungere comandi (2026-12-27)
+
+- Un trigger che riusa il testo catturato (`$1`) lo manda com'è: se contiene `;` o `#n` non
+  diventa più un altro comando. Prima un giocatore poteva farti eseguire comandi con un tell.
+
+### Bersaglio automatico: rifatto sui log (2026-12-27)
+
+- Il client aggiunge il mob solo agli incantesimi che lo vogliono davvero: `disintegrate`.
+  `dispel magic`, `magic missile` e `chain lightning` partono anche senza bersaglio e non si
+  toccano più: li aveva imparati per errore. L'elenco non cambia più da solo: `bersagli aggiungi
+  <incantesimo>`, `bersagli via <incantesimo>`.
+- Non rimanda più il cast dopo "Su chi vorresti lanciare l'incantesimo?": si sommava al tuo.
+- Quando il mob muore passa a chi ti attacca o al prossimo che colpisci; il bersaglio scritto da
+  te vale finché è il mob che stai colpendo.
+- Con mob diversi dalla stessa prima parola (elementale di terra e di fuoco) usa la parola che
+  li distingue; se non c'è lascia il comando com'è e avvisa.
+
+### Assistente Mudlet: app a parte per chi arriva da Mudlet (2026-12-27)
+
+- Nuova cartella `assistente/`: un'app separata che si usa una volta e si cancella. Il client
+  non cambia e non la contiene (`npm run assistente:pacchetto`).
+- Trova i profili di Mudlet o apre un `.xml`/`.mpackage`, in sola lettura e senza guardare i dati
+  di connessione. Divide le voci in: pronte, da rivedere (con il motivo), già nel client, non
+  servono. Nel dubbio non traduce.
+- Per ogni voce mostra l'originale accanto alla versione per il client, modificabile; quelle non
+  traducibili si possono scrivere a mano. Si prova un comando o una riga del MUD prima di
+  importare.
+- Importa in gruppi «Mudlet · …», per tutti i personaggi o per uno. I trigger che mandano comandi
+  e i timer arrivano spenti. Avvisa se risponde prima un alias che c'è già o se un tasto è preso.
+- Scrive solo con il client chiuso, tutto o niente, e l'importazione si può annullare.
+
+### Pannello Messaggi (2026-12-20)
+- Nuovo pannello **Messaggi**: una copia di quello che dicono i giocatori, così in dimensione il
+  gruppo non si perde tra i colpi del combattimento. L'output resta com'è.
+- Riconosce gruppo (`[X] dice al gruppo`), tell (`[X] ti dice`, `Tu dici a X`), stanza
+  (`[X] vi dice`) e grida/urla, anche i tuoi messaggi; ogni riga ha l'ora e un colore per tipo.
+  Caselle per scegliere cosa vedere (gruppo e tell accesi di partenza). I mob che parlano
+  (`[una guardia di Myst] dice …`) restano fuori.
+- Lo scorrimento segue i messaggi nuovi solo se sei in fondo; se sei salito a rileggere compare
+  "↓ N nuovi". Un messaggio su più righe (un identify incollato in un tell) resta intero.
+- Nel layout predefinito sta sotto l'output; con un layout già salvato si apre da Pannelli →
+  Messaggi.
+
+### Incantesimi: bersaglio automatico in combattimento (2026-12-19)
+- Alcuni incantesimi vogliono il bersaglio anche in combattimento (`cast 'disintegrate'` contro
+  un unicorno → "Su chi vorresti lanciare l'incantesimo?"). Per questi, mentre combatti, il
+  client aggiunge da solo il mob: quello che hai scritto tu in questo combattimento (`kill
+  unic`, `disi unic`), altrimenti la prima parola del nome dalle righe "Colpisci…"/"Manchi…"
+  (`l'orco guardia` → `orco`) o, se il combattimento l'ha cominciato lui, da quelle in cui ti
+  attacca ("Una formica guardia d'elite ti punge… [-23]"). Si vede nell'eco:
+  `disi → cast 'disintegrate' unicorno`. La domanda del MUD si collega al cast anche se arriva
+  fino a 20 s dopo (cast scritto insieme a `portal;ent port`).
+- Gli incantesimi li impara dal MUD: se in combattimento arriva la domanda dopo un cast senza
+  bersaglio, l'incantesimo entra nell'elenco (bersagli.json) e il comando si rimanda subito con
+  il mob. Gli altri incantesimi, e tutti fuori dal combattimento, restano come li scrivi.
+- `bersagli` mostra l'elenco e il mob attuale; `bersagli via <incantesimo>` ne toglie uno.
+
+### Vestiario: set indossato, controllo dell'eq, DAM e SP (2026-12-07)
+- In cima al pannello Equipaggiamento c'è un riquadro con il nome del set indossato, scritto
+  in grande: l'ultimo messo con `eqset` (o salvato, o riconosciuto perché l'eq è identico).
+- Controllo di coerenza: a ogni `eq` scritto da te il client confronta l'eq con quel set. Se
+  combaciano scrive "eq coerente con il set X" e il riquadro è verde; se no scrive cosa non hai
+  addosso e cosa hai in più, e il riquadro diventa giallo con le differenze.
+- Nella tabella Addosso ogni pezzo ha due campi, DAM e SP, da riempire a mano; il riquadro in
+  alto mostra in grande il totale dei pezzi che hai addosso. I valori si salvano per oggetto
+  (in vestiario.json), quindi quando rimetti lo stesso eq tornano da soli. Senza un valore
+  scritto a mano si usa quello dell'identify, se c'è (DAMROLL, HIT-N-DAM, SPELLPOWER): compare
+  in grigio nel campo.
+- Dopo un identify la finestrella chiede anche se l'oggetto lo indossi: "Lo indosso" lo toglie
+  dal contenitore nel Reliquiario, e il prossimo `eq` scrive dove l'hai addosso. Non manda
+  nessun comando al MUD.
+
 ### Vestiario: parola chiave modificabile dal pannello (2026-12-01)
 - Nel pannello Equipaggiamento, aprendo un set, accanto a ogni pezzo c'è la sua parola chiave
   (blu se scritta a mano) e un tasto ✎: si scrive la parola, Invio o Salva la memorizza, Esc

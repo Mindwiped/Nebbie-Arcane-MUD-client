@@ -168,11 +168,65 @@ describe('Session: abbreviazioni degli incantesimi', () => {
     expect(sent).toEqual(['port']);
   });
 
+  it('in combattimento disintegrate prende il mob da solo, gli altri restano come sono (log del 2026-12-19)', async () => {
+    const { session, emit, line, sent, shown } = await connected();
+    const saved: string[][] = [];
+    session.onTargetSpellsChanged = (s) => saved.push(s);
+    emit({
+      type: 'lines',
+      lines: [
+        line('Colpisci un unicorno sul corpo annientandolo! [86]'),
+        line('Rigel H655 M870 V173 X1 G2 [TMD] graffiato/sanguinante>> ', true),
+      ],
+    });
+    await session.sendInput('disi');
+    expect(sent).toEqual(["cast 'disintegrate' unicorno"]);
+    expect(shown().at(-1)).toContain("disi → cast 'disintegrate' unicorno");
+    // gli altri partono come sono scritti, e la domanda del MUD non fa rimandare niente
+    await session.sendInput("cast 'dispel magic'");
+    emit({
+      type: 'lines',
+      lines: [
+        line("Su chi vorresti lanciare l'incantesimo?"),
+        line('Rigel H655 M870 V173 X1 G2 [TMD] graffiato/sanguinante>> ', true),
+      ],
+    });
+    await Promise.resolve();
+    expect(sent.slice(1)).toEqual(["cast 'dispel magic'"]);
+    expect(saved).toEqual([]);
+    // finito il combattimento il comando torna com'è
+    emit({ type: 'lines', lines: [line('Rigel H655 M870 V173 X1 G2 [TMD] */*>> ', true)] });
+    await session.sendInput('disi');
+    expect(sent.at(-1)).toBe("cast 'disintegrate'");
+  });
+
   it('mai sulla password', async () => {
     const { session, emit, sent } = await connected();
     emit({ type: 'serverEcho', on: true });
     await session.sendInput('mm');
     expect(sent).toEqual(['mm']);
+  });
+});
+
+describe('Session: pannello Messaggi (2026-12-20)', () => {
+  it('copia i messaggi del gruppo e i tell, non i colpi; l output resta com è', async () => {
+    const { session, emit, line, shown } = await connected();
+    emit({
+      type: 'lines',
+      lines: [
+        line('Colpisci un unicorno sul corpo annientandolo! [86]'),
+        line("[Mirach] dice al gruppo 'chi manca?'"),
+        line("[Antares] ti dice 'ciao'"),
+        line('Rigel H655 M870 V173 X1 G2 [TMD] eccellente/ferito>> ', true),
+      ],
+    });
+    expect(session.state.chat.map((m) => `${m.tipo}:${m.da}:${m.testo}`)).toEqual([
+      'gruppo:Mirach:chi manca?',
+      'tell:Antares:ciao',
+    ]);
+    expect(shown().some((l) => l.includes("[Mirach] dice al gruppo 'chi manca?'"))).toBe(true);
+    session.clearChat();
+    expect(session.state.chat).toEqual([]);
   });
 });
 
@@ -964,8 +1018,8 @@ describe('Session: mappa e monete', () => {
     const alerts: string[] = [];
     session.onAlert = (tipo) => alerts.push(tipo);
     session.alertHp = 30;
-    emit({ type: 'lines', lines: [line("[Leoven] ti dice 'ciao'")] });
-    emit({ type: 'lines', lines: [line("[Montero] dice al gruppo 'andiamo'")] });
+    emit({ type: 'lines', lines: [line("[Sirio] ti dice 'ciao'")] });
+    emit({ type: 'lines', lines: [line("[Mirach] dice al gruppo 'andiamo'")] });
     const prompt = (hp: number) =>
       emit({ type: 'lines', lines: [line(`Rigel H${hp} M400 V250 X4 G10 [] */*`, true)] });
     prompt(400);

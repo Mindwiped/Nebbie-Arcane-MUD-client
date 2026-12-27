@@ -72,10 +72,10 @@ describe('script utente', () => {
     );
     await flush();
     expect(out).toEqual(['prova: avviato.']);
-    host.line("[Leoven] ti dice 'ciao'");
+    host.line("[Sirio] ti dice 'ciao'");
     host.line("Il troll ti manda a gambe all'aria.");
     await flush();
-    expect(out).toContain('prova: da [Leoven]');
+    expect(out).toContain('prova: da [Sirio]');
     expect(sent).toEqual(['prova: stand']);
   });
 
@@ -91,13 +91,13 @@ describe('script utente', () => {
     await flush();
     host.prompt({ hp: 100, hpMax: 500 });
     host.event('mobUcciso', { nome: 'il goblin' });
-    expect(host.command('cura', 'montero')).toBe(true);
+    expect(host.command('cura', 'mirach')).toBe(true);
     expect(host.command('look', '')).toBe(false);
     await flush();
     expect(sent).toEqual([
       'prova: quaff rossa',
       'prova: get all corpse',
-      "prova: cast 'cure light' montero",
+      "prova: cast 'cure light' mirach",
     ]);
     expect(out.filter((o) => o.startsWith('ERRORE'))).toEqual([]);
   });

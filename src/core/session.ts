@@ -36,8 +36,11 @@ import {
   type AllRow,
   type SpellTable,
 } from '../nebbie/spells/abbreviations';
+import { AutoTarget } from '../nebbie/spells/autoTarget';
+import { ChatLog, type ChatMessage } from '../nebbie/chat/chat';
 import { Gear, type GearState } from '../nebbie/gear/gear';
 import type { GearConfig } from '../nebbie/gear/config';
+import { relicStats } from '../nebbie/gear/totals';
 import { KeepActive } from '../nebbie/keep/keepActive';
 import type { AutoConfig } from '../nebbie/keep/autoConfig';
 import { RulesEngine, type Rule } from './rules/rules';
@@ -108,6 +111,8 @@ export interface SessionState {
   att?: { incantesimi: { nome: string; durata: number }[]; letto: number };
   /** Statistiche della sessione (XP, mob uccisi, monete…). */
   stats: StatsSnapshot;
+  /** Messaggi dei giocatori (gruppo, tell, stanza, grida) per il pannello Messaggi. */
+  chat: ChatMessage[];
   /** Timer degli incantesimi attivi, in ordine di scadenza. */
   timers: AffectTimer[];
   /** Fase e durata del tick, ricavate dalle scadenze degli incantesimi. */
@@ -145,6 +150,7 @@ export function initialState(): SessionState {
     password: false,
     vitals: emptyVitals(),
     stats: SessionStats.empty(Date.now()),
+    chat: [],
     timers: [],
     tick: new TickClock().snapshot,
     pathsVersion: 0,
@@ -176,6 +182,8 @@ export class Session {
   private passwordSaved = false;
   private autoLogin: AutoLogin | null = null;
   private readonly stats = new SessionStats();
+  /** Copia dei messaggi dei giocatori (l'output resta com'è). */
+  readonly chat = new ChatLog();
   private readonly theft = new TheftAlarm();
   private readonly tick = new TickClock();
   /** Lettere degli effetti al prompt precedente (null = nessun riferimento ancora). */
@@ -243,7 +251,12 @@ export class Session {
    * Identify in gioco salvato: l'interfaccia chiede se l'oggetto sta in un contenitore
    * (richiesta dell'utente del 2026-11-17).
    */
-  onAskRelicContainer?: (oggetto: { chiave: string; nome: string; contenitore?: string }) => void;
+  onAskRelicContainer?: (oggetto: {
+    chiave: string;
+    nome: string;
+    contenitore?: string;
+    slot?: string;
+  }) => void;
   /** Apre la finestra di importazione degli identify (la gestisce l'app). */
   openRelicImport?: () => void;
   /** Chiamata quando un trigger viene spento perché scattava di continuo (l'app lo salva). */
@@ -271,6 +284,14 @@ export class Session {
   onScriptsChanged?: (f: ScriptsFile) => void;
   /** Chiamata quando la tabella delle abbreviazioni cambia (l'app la salva). */
   onSpellsChanged?: (t: SpellTable) => void;
+  /** Chiamata quando cambia l'elenco degli incantesimi col bersaglio automatico (bersagli.json). */
+  onTargetSpellsChanged?: (spells: string[]) => void;
+  /** Bersaglio automatico degli incantesimi che lo vogliono anche in combattimento. */
+  readonly autoTarget = new AutoTarget({
+    now: () => Date.now(),
+    save: (s) => this.onTargetSpellsChanged?.(s),
+    info: (t) => this.system(`[Bersaglio] ${t}`),
+  });
   /** Righe dell'ultimo elenco `ALL` visto nell'output (per l'importazione). */
   allRows = new Map<string, AllRow>();
   /** Avvisi per l'interfaccia (suono, notifica di sistema): l'app decide cosa farne. */
@@ -306,6 +327,7 @@ export class Session {
     this.bus.on('mobKilled', ({ nome, volte }) => (this.stats.onKill(nome, volte), syncStats()));
     this.bus.on('goldLooted', ({ monete }) => (this.stats.onGold(monete), syncStats()));
     this.bus.on('prompt', (p) => {
+      this.chat.prompt();
       this.stats.onPromptX(p.xp);
       this.stats.onPromptGold(p.oro);
       syncStats();
@@ -321,6 +343,7 @@ export class Session {
       }
     });
     this.bus.on('commandSent', ({ text }) => {
+      this.autoTarget.sent(text);
       if (LOOT_CMD.test(text.trim())) this.keep.lootSent();
       this.theft.onCommand();
       this.recorder?.command(text);
@@ -404,6 +427,10 @@ export class Session {
         level === 'error' ? this.error(`[Vestiario] ${text}`) : this.system(`[Vestiario] ${text}`),
       connected: () => this.state.conn === 'connected',
       keywordsOf: (nome) => this.relicKeywords(nome),
+      statsOf: (nome) => {
+        const o = this.relicByName(nome);
+        return o ? relicStats(o.stats) : undefined;
+      },
     });
     this.gear.onChange = (g) => {
       this.state.gear = g;
@@ -487,6 +514,7 @@ export class Session {
       this.down = true;
     });
     this.bus.on('combat', ({ inizio }) => {
+      this.autoTarget.combat(inizio);
       this.scripts.event('combattimento', { inizio });
       this.rules.event(inizio ? 'combattimentoInizio' : 'combattimentoFine');
       this.keep.fight(inizio); // i rilanci aspettano la fine del combattimento e il loot
@@ -534,6 +562,8 @@ export class Session {
       // corpo di il goblin alchimista.")
       const row = parseAllRow(text);
       if (row) this.allRows.set(row.nome, row);
+      if (this.chat.line(text, Date.now())) this.state.chat = this.chat.messages;
+      this.autoTarget.line(text);
       this.scripts.line(text);
       if (this.relics.attivo) this.identify.line(text);
       const tell = TELL.exec(text);
@@ -790,13 +820,18 @@ export class Session {
    * Parole chiave vere di un oggetto dal Reliquiario (nome uguale): prima un identify fatto in
    * gioco, poi i file d'area. Servono al vestiario per scegliere parole chiave univoche.
    */
-  private relicKeywords(nome: string): string[] | undefined {
+  /** Oggetto del Reliquiario con questo nome (prima quelli identificati, poi i file d'area). */
+  private relicByName(nome: string) {
     if (!this.relics.attivo) return undefined;
     const n = cleanName(nome).toLowerCase();
     const trovati = Object.values(this.relics.db.oggetti).filter(
       (o) => o.nome && cleanName(o.nome).toLowerCase() === n,
     );
-    const o = trovati.find((x) => !x.mud) ?? trovati[0];
+    return trovati.find((x) => !x.mud) ?? trovati[0];
+  }
+
+  private relicKeywords(nome: string): string[] | undefined {
+    const o = this.relicByName(nome);
     const k = o ? (o.parole ?? o.chiave) : undefined;
     return k ? k.split(/\s+/).filter((w) => w && !w.startsWith('#')) : undefined;
   }
@@ -1231,6 +1266,10 @@ export class Session {
     }
     if (word && ['mantieni', 'regole'].includes(word[1].toLowerCase())) {
       this.autoCommand(word[1].toLowerCase(), word[2] ?? '');
+      return true;
+    }
+    if (word && word[1].toLowerCase() === 'bersagli') {
+      this.system(`[Bersaglio] ${this.autoTarget.command(word[2] ?? '')}`);
       return true;
     }
     if (word && word[1].toLowerCase() === 'reliquiario') {
@@ -1892,8 +1931,11 @@ export class Session {
 
   /** Abbreviazioni degli incantesimi, se attive nel profilo. */
   private expand(command: string): string {
-    if (this.profile?.abbreviazioni) return expandSpell(command, this.spells) ?? command;
-    return command;
+    const c = this.profile?.abbreviazioni
+      ? (expandSpell(command, this.spells) ?? command)
+      : command;
+    // in combattimento, il mob agli incantesimi che vogliono il bersaglio (disintegrate)
+    return this.autoTarget.rewrite(c);
   }
 
   private showEcho(text: string): void {
@@ -1935,6 +1977,12 @@ export class Session {
         `file: ${this.relics.cartella}/identi.js` +
         (this.relics.errore ? ` · ${this.relics.errore}` : ''),
     );
+  }
+
+  /** Svuota il pannello Messaggi (l'output non cambia). */
+  clearChat(): void {
+    this.chat.clear();
+    this.state.chat = [];
   }
 
   system(message: string): void {

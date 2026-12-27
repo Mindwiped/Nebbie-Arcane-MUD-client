@@ -56,6 +56,7 @@
   import ScriptsEditor from './ui/ScriptsEditor.svelte';
   import { parseScripts } from './core/scripts/scripts';
   import { parseSpellFile, serializeSpellFile } from './nebbie/spells/abbreviations';
+  import { parseTargetFile, serializeTargetFile } from './nebbie/spells/autoTarget';
   import { Alerter } from './ui/alerts';
   import { defaultSettings, loadSettings, saveSettings, type Settings } from './core/settings';
   import { emptyLayouts, type LayoutsFile } from './ui/dock/layouts';
@@ -97,7 +98,9 @@
   }
   session.relicIo = { read: readRelics, write: writeRelics, readMobs };
   /** Identify in gioco in attesa della risposta "in che contenitore?". */
-  let relicAsks = $state<{ chiave: string; nome: string; contenitore?: string }[]>([]);
+  let relicAsks = $state<{ chiave: string; nome: string; contenitore?: string; slot?: string }[]>(
+    [],
+  );
   let relicImportOpen = $state(false);
   session.onAskRelicContainer = (o) => {
     if (!relicAsks.some((x) => x.chiave === o.chiave)) relicAsks = [...relicAsks, o];
@@ -256,6 +259,15 @@
       session.error(
         `abbreviazioni.json non leggibile (non verrà sovrascritto): ${errorMessage(e)}`,
       );
+    }
+    try {
+      session.autoTarget.load(parseTargetFile(await readData('bersagli')));
+      session.onTargetSpellsChanged = (s) =>
+        writeData('bersagli', serializeTargetFile(s)).catch((e) =>
+          session.error(`Bersagli non salvati: ${errorMessage(e)}`),
+        );
+    } catch (e) {
+      session.error(`bersagli.json non leggibile (non verrà sovrascritto): ${errorMessage(e)}`);
     }
     try {
       durations = JSON.parse((await readData('durate')) ?? '{}');
@@ -544,6 +556,12 @@
         relicAsks = relicAsks.slice(1);
         if (c !== undefined && c !== (o.contenitore ?? ''))
           void session.relics.setContainer(o.chiave, c);
+        inputLine.focus();
+      }}
+      onwear={() => {
+        const o = relicAsks[0];
+        relicAsks = relicAsks.slice(1);
+        void session.relics.setWorn(o.chiave);
         inputLine.focus();
       }}
     />

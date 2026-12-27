@@ -3,6 +3,7 @@ import type { Component } from 'svelte';
 import Output from '../Output.svelte';
 import AffectsPanel from '../panels/AffectsPanel.svelte';
 import AutomationsPanel from '../panels/AutomationsPanel.svelte';
+import ChatPanel from '../panels/ChatPanel.svelte';
 import GearPanel from '../panels/GearPanel.svelte';
 import MapPanel from '../panels/MapPanel.svelte';
 import PathsPanel from '../panels/PathsPanel.svelte';
@@ -24,6 +25,7 @@ export interface PanelDef {
 
 export const PANELS: PanelDef[] = [
   { id: 'output', title: 'Output', component: Output },
+  { id: 'messaggi', title: 'Messaggi', component: ChatPanel },
   { id: 'mappa', title: 'Mappa', component: MapPanel },
   { id: 'stanza', title: 'Stanza', component: RoomPanel },
   { id: 'effetti', title: 'Effetti', component: AffectsPanel },
@@ -39,8 +41,8 @@ export function panelDef(id: string): PanelDef | undefined {
 }
 
 /**
- * Layout predefinito: output al centro; a destra la Mappa in alto, sotto due gruppi a schede
- * (Stanza, Percorsi, Equipaggiamento · Effetti, Automatismi, Statistiche).
+ * Layout predefinito: output al centro con i Messaggi sotto; a destra la Mappa in alto, sotto
+ * due gruppi a schede (Stanza, Percorsi, Equipaggiamento · Effetti, Automatismi, Statistiche).
  */
 export function defaultLayout(api: DockviewApi): void {
   api.clear();
@@ -100,6 +102,14 @@ export function defaultLayout(api: DockviewApi): void {
     position: { referencePanel: 'stanza', direction: 'within' },
     inactive: true,
   });
+  // Messaggi sotto l'output (richiesta del 2026-12-20), bassi: l'output resta il grosso
+  api.addPanel({
+    id: 'messaggi',
+    component: 'messaggi',
+    title: 'Messaggi',
+    position: { referencePanel: 'output', direction: 'below' },
+    initialHeight: 170,
+  });
   // Se l'area non aveva ancora la sua larghezza, `initialWidth` non basta: la colonna di
   // destra si reimposta appena l'area è disegnata.
   requestAnimationFrame(() => {
@@ -108,7 +118,7 @@ export function defaultLayout(api: DockviewApi): void {
   });
 }
 
-/** Riapre un pannello chiuso: a destra dell'output se c'è, altrimenti dove capita. */
+/** Riapre un pannello chiuso: accanto all'output se c'è (Messaggi sotto), altrimenti dove capita. */
 export function openPanel(api: DockviewApi, id: string): void {
   const def = panelDef(id);
   if (!def || api.getPanel(id)) return;
@@ -117,6 +127,15 @@ export function openPanel(api: DockviewApi, id: string): void {
     id,
     component: id,
     title: def.title,
-    ...(output ? { position: { referencePanel: 'output', direction: 'right' as const } } : {}),
+    // i Messaggi sotto l'output, gli altri a destra
+    ...(output
+      ? {
+          position: {
+            referencePanel: 'output',
+            direction: id === 'messaggi' ? ('below' as const) : ('right' as const),
+          },
+          ...(id === 'messaggi' ? { initialHeight: 170 } : {}),
+        }
+      : {}),
   });
 }

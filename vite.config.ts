@@ -17,7 +17,7 @@ export default defineConfig({
     sourcemap: true,
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'assistente/src/**/*.test.ts'],
     environment: 'node',
   },
 });

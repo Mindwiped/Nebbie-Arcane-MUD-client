@@ -1,4 +1,5 @@
 import type { EqsetConfig } from './legacyEqset';
+import { parseValues, type PieceStats } from './totals';
 
 /**
  * Configurazione del vestiario di un personaggio (SPECIFICA 5.3): contenitori, set ed
@@ -42,6 +43,8 @@ export interface GearConfig {
   errori: string[];
   /** Riparazione: testo che dice che il fabbro è nella stanza, e a chi dare i pezzi. */
   fabbro: { testo: string; nome: string; automatico: boolean };
+  /** Nome dell'oggetto → DAM e SP scritti a mano (pannello Equipaggiamento). */
+  valori: Record<string, PieceStats>;
 }
 
 export const DEFAULT_ERRORS = [
@@ -77,6 +80,7 @@ export function defaultGearConfig(): GearConfig {
     posti: {},
     errori: [...DEFAULT_ERRORS],
     fabbro: { testo: 'fabbro molto esperto', nome: 'fabbro', automatico: false },
+    valori: {},
   };
 }
 
@@ -307,5 +311,6 @@ export function parseGearConfig(json: unknown): GearConfig {
       nome: typeof f.nome === 'string' && f.nome ? f.nome : base.fabbro.nome,
       automatico: f.automatico === true,
     },
+    valori: parseValues(d.valori),
   };
 }

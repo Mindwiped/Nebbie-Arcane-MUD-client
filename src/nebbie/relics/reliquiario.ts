@@ -79,6 +79,9 @@ export interface IdentifyCapture {
   ultimo?: 'flags' | 'incantesimi';
 }
 
+/** Slot di un oggetto che hai detto di indossare, finché un `eq` non dice dove. */
+export const INDOSSATO = 'indossato';
+
 export const emptyDb = (): RelicDb => ({ versione: 1, oggetti: {}, pg: {} });
 
 // ---------- nomi ----------

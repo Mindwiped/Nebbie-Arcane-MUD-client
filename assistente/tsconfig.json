@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.test.json",
+  "compilerOptions": { "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.assistente.tsbuildinfo" },
+  "include": ["src/**/*.ts", "src/**/*.svelte"]
+}

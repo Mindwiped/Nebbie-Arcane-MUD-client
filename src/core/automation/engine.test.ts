@@ -130,4 +130,22 @@ describe('modello delle automazioni', () => {
     expect(f.alias[0].gruppo).toBe(f.gruppi[0].id);
     expect(() => parseAutomation('{')).toThrow(/danneggiato/);
   });
+
+  it('un ; o un #n nel testo catturato non aggiunge comandi (2026-12-27)', () => {
+    const f = emptyAutomation();
+    const gruppo = f.gruppi[0].id;
+    f.trigger = [
+      { ...newTrigger(gruppo), tipo: 'regex', pattern: "ti dice '(.*)'$", comando: 'say $1;nod' },
+      { ...newTrigger(gruppo), tipo: 'regex', pattern: '^Eco (.*)$', comando: '$1' },
+    ];
+    f.alias = [{ ...newAlias(gruppo), pattern: '^di (.+)$', azione: 'say $1;smile' }];
+    const e = new AutomationEngine();
+    e.load(f, undefined);
+    expect(e.matchLine("[Tizio] ti dice 'ciao;drop all'").fires[0].comandi).toEqual([
+      'say ciao;drop all',
+      'nod',
+    ]);
+    expect(e.matchLine('Eco #50 drop all').fires[0].comandi).toEqual(['#50 drop all']);
+    expect(e.expand('di a;b')).toEqual(['say a;b', 'smile']);
+  });
 });

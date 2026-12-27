@@ -1,12 +1,15 @@
 <script lang="ts">
   import type { Session, SessionState } from '../../core/session';
   import type { GearList } from '../../nebbie/gear/model';
-  import { compare } from '../../nebbie/gear/plan';
+  import { compare, isStorage } from '../../nebbie/gear/plan';
+  import { parseStat, type PieceTotal } from '../../nebbie/gear/totals';
   import { findRelic, statLine } from '../../nebbie/relics/reliquiario';
 
   /**
    * Pannello Equipaggiamento (SPECIFICA 5.3): set con confronto e un clic per indossarli,
    * cosa hai addosso con la condizione, inventario e contenitori, riparazione dal fabbro.
+   * In alto (richiesta del 2026-12-07) il set indossato con il controllo dell'ultimo `eq`, e il
+   * totale di DAM e SP dei pezzi addosso (valori scritti a mano accanto a ogni pezzo).
    */
   let { session, sessionState }: { session: Session; sessionState: SessionState } = $props();
 
@@ -35,6 +38,43 @@
     sessionState.sequence !== undefined && sessionState.sequence.stato !== 'fermo',
   );
   const letto = $derived(g?.modello.addosso.letto !== undefined);
+  /** Nome del set da mostrare: l'ultimo indossato con eqset, o quello riconosciuto nell'eq. */
+  const setName = $derived(g?.indossato ?? g?.attuale);
+  /** Campo DAM/SP con un valore non valido (nome + campo). */
+  let statErr = $state<string | undefined>();
+
+  function statsOf(nome: string): PieceTotal | undefined {
+    return g?.totali.righe.find((r) => r.nome === nome);
+  }
+
+  function storage(nome: string): boolean {
+    void sessionState.gear;
+    return isStorage(nome, session.gear.cfg);
+  }
+
+  /** Valore scritto a mano in un campo DAM o SP (vuoto = torna quello dell'identify). */
+  function setStat(nome: string, campo: 'dam' | 'sp', testo: string) {
+    const v = parseStat(testo);
+    if (v === null) {
+      statErr = `${nome}|${campo}`;
+      return;
+    }
+    statErr = undefined;
+    const cur = session.gear.cfg.valori[nome] ?? {};
+    session.gear.setStats(nome, { ...cur, [campo]: v });
+  }
+
+  function manual(nome: string, campo: 'dam' | 'sp'): string {
+    void sessionState.gear;
+    const v = session.gear.cfg.valori[nome]?.[campo];
+    return v === undefined ? '' : String(v);
+  }
+
+  function hint(r: PieceTotal | undefined, campo: 'dam' | 'sp'): string {
+    return r?.fonte === 'reliquiario' && r[campo] !== undefined ? String(r[campo]) : '';
+  }
+
+  const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
   function age(l: GearList | undefined): string {
     if (!l?.letto) return 'mai letto';
@@ -100,11 +140,8 @@
 
 <div class="panel">
   <div class="top">
-    <span class="current">
-      {#if g?.attuale}set <b>{g.attuale}</b>
-      {:else if g?.vicino}vicino a <b>{g.vicino}</b> ({g.distanza} diversi)
-      {:else}set non rilevato{/if}
-    </span>
+    <!-- il set indossato è nel riquadro grande qui sotto -->
+    <span class="current"></span>
     {#if g?.fabbro}<span class="smith" title="C'è il fabbro nella stanza">🔨 fabbro</span>{/if}
     <button disabled={busy} onclick={() => session.gear.refresh()} title="Rilegge eq e inventario"
       >Aggiorna</button
@@ -119,6 +156,44 @@
       >
     {/if}
   </div>
+
+  <div class="banner" class:ok={setName && !g?.diverso} class:warn={setName && g?.diverso}>
+    <div class="who">
+      <small>set indossato</small>
+      {#if setName}
+        <span class="big-name">{setName}</span>
+        {#if !letto}
+          <small>eq non ancora letto</small>
+        {:else if g?.diverso}
+          <span class="state warn" title="L'ultimo eq non corrisponde al set"
+            >⚠ eq diverso dal set</span
+          >
+          {#if g.diverso.mancano.length}
+            <small class="diff">non addosso: {g.diverso.mancano.join(', ')}</small>
+          {/if}
+          {#if g.diverso.inPiu.length}
+            <small class="diff">in più: {g.diverso.inPiu.join(', ')}</small>
+          {/if}
+        {:else}
+          <span class="state ok">✓ coerente con l'eq</span>
+        {/if}
+      {:else}
+        <span class="big-name none">nessuno</span>
+        {#if g?.vicino}<small>vicino a <b>{g.vicino}</b> ({g.distanza} diversi)</small>{/if}
+      {/if}
+    </div>
+    <div class="tot" title="Somma dei valori dei pezzi che hai addosso">
+      <small>DAM</small><span class="num">{signed(g?.totali.dam ?? 0)}</span>
+    </div>
+    <div class="tot" title="Somma dei valori dei pezzi che hai addosso">
+      <small>SP</small><span class="num">{signed(g?.totali.sp ?? 0)}</span>
+    </div>
+  </div>
+  {#if letto && g && g.totali.senza > 0}
+    <p class="dim senza">
+      {g.totali.senza} pezzi senza DAM/SP: scrivili nella tabella Addosso (si ricordano per ogni oggetto).
+    </p>
+  {/if}
 
   <div class="body">
     <section>
@@ -212,14 +287,46 @@
       <h4>Addosso <small>{age(g?.modello.addosso)}</small></h4>
       {#if g?.modello.addosso.righe.length}
         <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th></th>
+              <th></th>
+              <th class="stat" title="Danno dato dal pezzo (scritto a mano)">DAM</th>
+              <th class="stat" title="Spell power dato dal pezzo (scritto a mano)">SP</th>
+            </tr>
+          </thead>
           <tbody>
             {#each g.modello.addosso.righe as r, i (r.nome + i)}
+              {@const t = statsOf(r.nome)}
               <tr>
                 <td class="slot">{r.slot ?? '?'}</td>
                 <td title={relic(r.nome)}>{r.nome}</td>
                 <td class="cond {cond(r.condizione)}" title={r.condizione ?? ''}
                   >{r.condizione ? r.condizione.replace(/^in condizioni /, '') : ''}</td
                 >
+                {#if storage(r.nome)}
+                  <td></td><td></td>
+                {:else}
+                  {#each ['dam', 'sp'] as const as campo (campo)}
+                    <td class="stat">
+                      <input
+                        class="stat-input"
+                        class:err={statErr === `${r.nome}|${campo}`}
+                        value={manual(r.nome, campo)}
+                        placeholder={hint(t, campo)}
+                        inputmode="numeric"
+                        spellcheck="false"
+                        aria-label="{campo.toUpperCase()} di {r.nome}"
+                        title={hint(t, campo)
+                          ? `Dall'identify: ${hint(t, campo)}. Scrivi un numero per cambiarlo.`
+                          : 'Numero intero (vuoto = nessuno)'}
+                        onchange={(e) => setStat(r.nome, campo, e.currentTarget.value)}
+                        onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                      />
+                    </td>
+                  {/each}
+                {/if}
               </tr>
             {/each}
           </tbody>
@@ -279,6 +386,91 @@
   .current {
     flex: 1;
     min-width: 0;
+  }
+  .banner {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+  }
+  .banner.ok {
+    border-left-color: var(--c-green);
+  }
+  .banner.warn {
+    border-left-color: var(--c-gold);
+  }
+  .who {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .big-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--c-gold);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .big-name.none {
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .state {
+    font-size: 12px;
+  }
+  .state.ok {
+    color: var(--c-green);
+  }
+  .state.warn {
+    color: var(--c-gold);
+  }
+  .diff {
+    color: var(--c-gold);
+  }
+  .tot {
+    min-width: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-input, transparent);
+  }
+  .tot .num {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .senza {
+    padding: 2px 10px 0;
+  }
+  th.stat {
+    color: var(--text-dim);
+    font-size: 10px;
+    font-weight: 500;
+    text-align: center;
+  }
+  td.stat {
+    width: 42px;
+    padding-right: 2px;
+  }
+  .stat-input {
+    width: 40px;
+    padding: 0 3px;
+    font-size: 12px;
+    text-align: right;
+  }
+  .stat-input.err {
+    border-color: var(--c-red);
+    color: var(--c-red);
   }
   .smith {
     color: var(--c-gold);

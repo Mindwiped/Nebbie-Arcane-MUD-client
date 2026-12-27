@@ -3,6 +3,8 @@ node_modules/
 dist/
 src-tauri/target/
 src-tauri/gen/schemas/
+assistente/src-tauri/target/
+assistente/src-tauri/gen/schemas/
 
 # macOS / editor
 .DS_Store

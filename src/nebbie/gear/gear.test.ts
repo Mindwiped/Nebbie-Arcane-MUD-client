@@ -16,6 +16,7 @@ import {
 import { Gear, repairPlan } from './gear';
 import { GearModel, parseGesture } from './model';
 import { plan } from './plan';
+import { parseStat, relicStats, totals } from './totals';
 
 const rows = (list: [string, string?][]) => list.map(([n, s], i) => parseItem(i + 1, n, s));
 
@@ -391,6 +392,103 @@ describe('cambio di set con un finto MUD', () => {
     await flush();
     expect(gear.cfg.sets.caccia.map((p) => p.nome)).toEqual(['Verdespina', 'Un Anello dei nani']);
     expect(saved).toHaveLength(1);
+  });
+
+  it('dopo eqset il set resta indicato; un eq diverso scritto da te lo segnala', async () => {
+    const m = scenario();
+    m.gear.command('eqset', 'b');
+    await flush();
+    expect(m.gear.state.indossato).toBe('b');
+    expect(m.gear.state.diverso).toBeUndefined();
+    // a mano ti togli il focus e scrivi eq
+    m.bus.emit('equipmentList', { righe: rows([['Verdespina', 'come luce']]) });
+    expect(m.gear.state.indossato).toBe('b');
+    expect(m.gear.state.attuale).toBeUndefined();
+    expect(m.gear.state.diverso).toEqual({
+      mancano: ['Il focus a prisma instabile'],
+      inPiu: [],
+    });
+    expect(m.infos.slice(-2)).toEqual([
+      'eq diverso dal set b:',
+      '  non addosso: Il focus a prisma instabile',
+    ]);
+    // eq di nuovo identico al set: coerente
+    m.bus.emit('equipmentList', {
+      righe: rows([
+        ['Verdespina', 'come luce'],
+        ['Il focus a prisma instabile', 'tenuto'],
+      ]),
+    });
+    expect(m.gear.state.diverso).toBeUndefined();
+    expect(m.infos.at(-1)).toBe('eq coerente con il set b.');
+  });
+
+  it('un eq identico a un altro set: quello diventa il set indossato', () => {
+    const m = scenario();
+    m.bus.emit('equipmentList', {
+      righe: rows([
+        ['Verdespina', 'come luce'],
+        ['Un Anello dei nani', 'sul dito destro'],
+      ]),
+    });
+    expect(m.gear.state.indossato).toBe('a');
+    m.gear.reset();
+    expect(m.gear.state.indossato).toBeUndefined();
+  });
+});
+
+describe('DAM e SP dell equipaggiamento (2026-12-07)', () => {
+  it('somma i valori scritti a mano, poi quelli dell identify; i doppi contano due volte', () => {
+    const worn = [
+      { nome: 'Verdespina', slot: 'come luce' },
+      { nome: 'Anello', slot: 'sul dito destro' },
+      { nome: 'Anello', slot: 'sul dito sinistro' },
+      { nome: 'Spada' },
+      { nome: 'Mantello' },
+    ];
+    const t = totals(worn, { Anello: { dam: 2, sp: 1 }, Spada: { dam: 4 } }, (n) =>
+      n === 'Verdespina' ? relicStats({ SPELLPOWER: 3, 'HIT-N-DAM': 1, MANA: 20 }) : undefined,
+    );
+    expect(t.dam).toBe(1 + 2 + 2 + 4);
+    expect(t.sp).toBe(3 + 1 + 1);
+    expect(t.senza).toBe(1);
+    expect(t.righe[0]).toMatchObject({ fonte: 'reliquiario', dam: 1, sp: 3 });
+    expect(t.righe[3]).toEqual({ nome: 'Spada', dam: 4, fonte: 'manuale' });
+  });
+
+  it('campi: vuoto, numeri con segno, testo sbagliato', () => {
+    expect(parseStat('')).toBeUndefined();
+    expect(parseStat(' +3 ')).toBe(3);
+    expect(parseStat('-2')).toBe(-2);
+    expect(parseStat('3a')).toBeNull();
+  });
+
+  it('i valori si salvano per oggetto e tornano quando rimetti lo stesso eq', () => {
+    const saved: GearConfig[] = [];
+    const m = mud(defaultGearConfig(), {});
+    m.gear.onSave = (c) => saved.push(structuredClone(c));
+    const eq1 = rows([
+      ['Verdespina', 'come luce'],
+      ['Un Anello dei nani', 'sul dito destro'],
+    ]);
+    m.bus.emit('equipmentList', { righe: eq1 });
+    m.gear.setStats('Verdespina', { dam: 3 });
+    m.gear.setStats('Un Anello dei nani', { dam: 1, sp: 2 });
+    expect(m.gear.state.totali).toMatchObject({ dam: 4, sp: 2, senza: 0 });
+    // cambio eq: il totale cambia
+    m.bus.emit('equipmentList', { righe: rows([['Verdespina', 'come luce']]) });
+    expect(m.gear.state.totali).toMatchObject({ dam: 3, sp: 0 });
+    // stesso eq di prima: i valori tornano senza riscriverli, anche dopo un riavvio
+    const cfg = parseGearConfig(JSON.parse(JSON.stringify(saved.at(-1))));
+    const m2 = mud(cfg, {});
+    m2.bus.emit('equipmentList', { righe: eq1 });
+    expect(m2.gear.state.totali).toMatchObject({ dam: 4, sp: 2 });
+    // campo svuotato: il valore sparisce
+    m2.gear.setStats('Verdespina', {});
+    expect(m2.gear.cfg.valori.Verdespina).toBeUndefined();
+    expect(parseGearConfig({ valori: { x: { dam: 'a' }, y: { sp: 2 } } }).valori).toEqual({
+      y: { sp: 2 },
+    });
   });
 });
 

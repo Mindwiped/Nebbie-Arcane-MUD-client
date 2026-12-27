@@ -1,21 +1,28 @@
 <script lang="ts">
   /**
-   * Dopo un identify in gioco (richiesta del 2026-11-17): l'oggetto sta in un contenitore?
-   * Riquadro piccolo in basso a destra, non blocca il gioco; più identify fanno la coda.
+   * Dopo un identify in gioco (richiesta del 2026-11-17): l'oggetto sta in un contenitore, o
+   * lo indossi (richiesta del 2026-12-07)? Riquadro piccolo in basso a destra, non blocca il
+   * gioco; più identify fanno la coda. Non manda comandi al MUD: segna solo dove sta.
    */
+  import { INDOSSATO } from '../nebbie/relics/reliquiario';
+
   let {
     oggetto,
     altri,
     contenitori,
     onanswer,
+    onwear,
   }: {
-    oggetto: { nome: string; contenitore?: string };
+    oggetto: { nome: string; contenitore?: string; slot?: string };
     /** Quanti altri aspettano dopo questo. */
     altri: number;
     contenitori: string[];
     /** Contenitore scelto (vuoto = nessuno), oppure undefined = lascia com'è. */
     onanswer: (contenitore: string | undefined) => void;
+    /** Lo indossi: esce dal contenitore, il posto lo scrive il prossimo `eq`. */
+    onwear: () => void;
   } = $props();
+  const visto = $derived(oggetto.slot && oggetto.slot !== INDOSSATO ? oggetto.slot : undefined);
 
   const NUOVO = '\u0000nuovo';
   // svelte-ignore state_referenced_locally
@@ -28,8 +35,12 @@
   <p>
     Identificato <b>{oggetto.nome}</b>.
     {#if altri}<small>(+{altri})</small>{/if}
-    È in un contenitore?
+    Lo indossi o è in un contenitore?
+    {#if visto}<small class="dim">(ultima volta addosso: {visto})</small>{/if}
   </p>
+  <button class="wear" onclick={onwear} title="Lo hai addosso: niente contenitore"
+    >Lo indosso</button
+  >
   <div class="row">
     <select bind:value={scelta}>
       {#each contenitori as c (c)}<option value={c}>{c}</option>{/each}
@@ -84,5 +95,12 @@
   }
   .end {
     justify-content: flex-end;
+  }
+  .wear {
+    align-self: stretch;
+    font-weight: 600;
+  }
+  .dim {
+    opacity: 0.7;
   }
 </style>

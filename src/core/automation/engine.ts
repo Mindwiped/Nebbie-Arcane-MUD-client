@@ -83,7 +83,9 @@ export class AutomationEngine {
       const m = re.exec(command);
       if (!m) continue;
       const out: string[] = [];
-      for (const c of parseInput(substitute(a.azione, m))) {
+      // un `;` nell'argomento è testo: l'azione si divide solo dove l'ha scritto l'utente
+      const args = m.map((g) => g?.replace(/;/g, '\\;')) as unknown as RegExpExecArray;
+      for (const c of parseInput(substitute(a.azione, args))) {
         out.push(...(this.expand(c, depth + 1) ?? [c]));
       }
       return out;
@@ -110,7 +112,10 @@ export class AutomationEngine {
         result.spenti.push(t);
         continue;
       }
-      result.fires.push({ trigger: t, comandi: parseInput(substitute(t.comando, m)) });
+      // prima si divide, poi si inserisce il testo catturato: arriva dal MUD (anche da altri
+      // giocatori) e un suo `;` o `#n` non deve diventare un comando in più
+      const comandi = parseInput(t.comando).map((c) => substitute(c, m).trim());
+      result.fires.push({ trigger: t, comandi });
     }
     return result;
   }

@@ -28,6 +28,7 @@ import {
   type Plan,
   type Reading,
 } from './plan';
+import { totals, type PieceStats, type Totals } from './totals';
 
 /** Stato mostrato dal pannello Equipaggiamento. */
 export interface GearState {
@@ -38,6 +39,12 @@ export interface GearState {
   fabbro: boolean;
   /** Pezzi indossati non in condizioni eccellenti. */
   daRiparare: number;
+  /** Ultimo set indossato con eqset (o riconosciuto nell'eq): il nome da mostrare. */
+  indossato?: string;
+  /** L'ultimo `eq` non corrisponde al set indossato: cosa manca e cosa c'è in più. */
+  diverso?: { mancano: string[]; inPiu: string[] };
+  /** DAM e SP di ogni pezzo indossato e totale. */
+  totali: Totals;
 }
 
 export interface GearHost {
@@ -47,6 +54,8 @@ export interface GearHost {
   connected(): boolean;
   /** Parole chiave vere di un oggetto (identify o file d'area, dal Reliquiario), se note. */
   keywordsOf?(nome: string): string[] | undefined;
+  /** DAM e SP di un oggetto dall'identify (Reliquiario), se noti. */
+  statsOf?(nome: string): PieceStats | undefined;
 }
 
 const ECCELLENTE = 'in condizioni eccellenti';
@@ -98,6 +107,8 @@ export class Gear {
   private pending?: { nome: string; mode: { forza?: boolean; prova?: boolean } };
 
   private found: { attuale?: string; vicino?: string; distanza?: number } = {};
+  /** Ultimo set indossato (eqset riuscito, `stai gia' indossando`, salvato, o eq identico). */
+  private worn?: string;
   private fabbro = false;
   /** Comandi per rimettere a posto i contenitori tirati fuori (eseguiti in ordine inverso). */
   private restoreSteps: string[] = [];
@@ -109,8 +120,12 @@ export class Gear {
     bus.on('equipmentList', ({ righe }) => {
       this.model.setWorn(righe);
       this.found = detect(this.model.snapshot.addosso.righe, this.cfg);
+      if (this.found.attuale) this.worn = this.found.attuale;
       this.changed();
-      if (!this.ownRead) this.autoRepair();
+      if (!this.ownRead) {
+        this.checkWorn();
+        this.autoRepair();
+      }
     });
     bus.on('inventoryList', ({ righe }) => {
       this.model.setInventory(righe);
@@ -138,14 +153,49 @@ export class Gear {
 
   get state(): GearState {
     const modello = this.model.snapshot;
+    const pezzi = modello.addosso.righe.filter((r) => !isStorage(r.nome, this.cfg));
+    const diverso = this.difference();
     return {
       modello,
       ...this.found,
       fabbro: this.fabbro,
-      daRiparare: modello.addosso.righe.filter(
-        (r) => r.condizione && r.condizione !== ECCELLENTE && !isStorage(r.nome, this.cfg),
-      ).length,
+      daRiparare: pezzi.filter((r) => r.condizione && r.condizione !== ECCELLENTE).length,
+      ...(this.worn ? { indossato: this.worn } : {}),
+      ...(diverso ? { diverso } : {}),
+      totali: totals(pezzi, this.cfg.valori, (n) => this.host.statsOf?.(n)),
     };
+  }
+
+  /** Differenze tra l'eq letto e l'ultimo set indossato (undefined = coerente o non noto). */
+  private difference(): { mancano: string[]; inPiu: string[] } | undefined {
+    const set = this.worn ? this.cfg.sets[this.worn] : undefined;
+    const eq = this.model.snapshot.addosso;
+    if (!set || eq.letto === undefined) return undefined;
+    const { mancano, inPiu } = compare(set, eq.righe, this.cfg);
+    return mancano.length || inPiu.length ? { mancano, inPiu } : undefined;
+  }
+
+  /** Controllo di coerenza dopo un `eq` scritto da te (richiesta del 2026-12-07). */
+  private checkWorn(): void {
+    if (!this.worn || !this.cfg.sets[this.worn]) return;
+    const d = this.difference();
+    if (!d) return this.msg(`eq coerente con il set ${this.worn}.`, 'ok');
+    this.msg(`eq diverso dal set ${this.worn}:`, 'warn');
+    for (const n of d.mancano) this.msg(`  non addosso: ${n}`, 'warn');
+    for (const n of d.inPiu) this.msg(`  in piu': ${n}`, 'warn');
+  }
+
+  /**
+   * DAM e SP di un pezzo scritti a mano (pannello); undefined = nessun valore (torna quello
+   * dell'identify, se c'è).
+   */
+  setStats(nome: string, v: PieceStats): void {
+    const p: PieceStats = {};
+    if (v.dam !== undefined) p.dam = v.dam;
+    if (v.sp !== undefined) p.sp = v.sp;
+    if (p.dam === undefined && p.sp === undefined) delete this.cfg.valori[nome];
+    else this.cfg.valori[nome] = p;
+    this.save();
   }
 
   setConfig(cfg: GearConfig): void {
@@ -158,6 +208,7 @@ export class Gear {
   reset(): void {
     this.model.clear();
     this.found = {};
+    this.worn = undefined;
     this.fabbro = false;
     this.restoreSteps = [];
     this.changed();
@@ -399,6 +450,7 @@ export class Gear {
     this.read(nome, () => {
       if (this.isWorn(set)) {
         this.found = { attuale: nome, vicino: nome, distanza: 0 };
+        this.worn = nome;
         this.changed();
         return this.msg(`stai gia' indossando il set ${nome}.`, 'ok');
       }
@@ -534,9 +586,12 @@ export class Gear {
       }
       this.save();
       this.found = { attuale: nome, vicino: nome, distanza: 0 };
+      this.worn = nome;
       this.changed();
       this.msg(`set ${nome} indossato.`, rimasti.length ? 'warn' : 'ok');
     } else {
+      // il set resta quello voluto: il pannello mostra cosa manca
+      this.worn = nome;
       this.save();
       this.msg("il cambio non e' completo:", 'warn');
       for (const n of mancano) this.msg(`  non addosso: ${n}`, 'warn');
@@ -568,6 +623,7 @@ export class Gear {
         this.cfg.sets[nome] = set;
         this.save();
         this.found = { attuale: nome, vicino: nome, distanza: 0 };
+        this.worn = nome;
         this.changed();
         this.msg(`set ${nome} salvato con ${set.length} pezzi.`, 'ok');
       },
@@ -578,6 +634,7 @@ export class Gear {
   deleteSet(nome: string): void {
     if (!this.cfg.sets[nome]) return this.msg(`il set ${nome} non esiste.`);
     delete this.cfg.sets[nome];
+    if (this.worn === nome) this.worn = undefined;
     this.save();
     this.msg(`set ${nome} eliminato.`);
   }
@@ -802,6 +859,7 @@ export class Gear {
       case '':
         this.msg(this.setList());
         if (this.found.attuale) this.msg(`set attuale: ${this.found.attuale}`);
+        else if (this.worn) this.msg(`set indossato: ${this.worn} (l'eq non e' piu' identico)`);
         else if (this.found.vicino)
           this.msg(
             `set attuale: nessuno (il piu' vicino e' ${this.found.vicino}, ${this.found.distanza} pezzi diversi)`,

@@ -3,6 +3,7 @@ import {
   cleanContainers,
   emptyDb,
   identifiesFromText,
+  INDOSSATO,
   parseDb,
   saveEquipment,
   serializeDb,
@@ -83,7 +84,7 @@ export class RelicStore {
     c: IdentifyCapture,
     nome: string | undefined,
     pg: string | undefined,
-  ): Promise<{ chiave: string; nome: string; contenitore?: string } | undefined> {
+  ): Promise<{ chiave: string; nome: string; contenitore?: string; slot?: string } | undefined> {
     return this.update((db) => {
       const r = addIdentify(db, c, day(this.host.now()), nome, pg);
       const n = Object.keys(db.oggetti).length;
@@ -91,7 +92,12 @@ export class RelicStore {
       this.host.info(
         `${r.nuovo ? 'nuovo' : 'aggiornato'}: ${titolo} (${n} oggetti nel Reliquiario)`,
       );
-      return { chiave: r.chiave, nome: titolo, contenitore: r.oggetto.contenitore };
+      return {
+        chiave: r.chiave,
+        nome: titolo,
+        contenitore: r.oggetto.contenitore,
+        ...(r.oggetto.slot ? { slot: r.oggetto.slot } : {}),
+      };
     });
   }
 
@@ -133,6 +139,19 @@ export class RelicStore {
         o.contenitore = c;
         db.contenitori = cleanContainers([...(db.contenitori ?? []), c]);
       } else delete o.contenitore;
+    }).then(() => undefined);
+  }
+
+  /**
+   * L'oggetto lo indossi (risposta dopo un identify, richiesta del 2026-12-07): esce dal suo
+   * contenitore; il posto preciso (`sul dito destro`) lo scrive il prossimo `eq`.
+   */
+  setWorn(chiave: string): Promise<void> {
+    return this.update((db) => {
+      const o = db.oggetti[chiave];
+      if (!o) return;
+      delete o.contenitore;
+      if (!o.slot) o.slot = INDOSSATO;
     }).then(() => undefined);
   }
 

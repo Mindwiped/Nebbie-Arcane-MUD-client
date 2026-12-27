@@ -12,6 +12,7 @@ import {
   searchRelics,
   serializeDb,
   statLine,
+  INDOSSATO,
   type IdentifyCapture,
 } from './reliquiario';
 import { RelicStore, type RelicHost } from './store';
@@ -196,6 +197,25 @@ describe('Reliquiario: file', () => {
     ]);
     expect(parseDb(h.file).aggiornato).toBe('2026-11-17 09:05');
     expect(h.infos.at(-1)).toBe('nuovo: fire blade (3 oggetti nel Reliquiario)');
+  });
+
+  it('dopo un identify: lo indosso = fuori dal contenitore, il posto lo dà il prossimo eq', async () => {
+    const h = host(null);
+    const s = new RelicStore(h);
+    await s.setFolder('/tmp/r');
+    const r = await s.identify(read(ANELLO)[0].c, 'anello di cristallo', 'Rigel');
+    await s.setContainer(r!.chiave, 'korred');
+    expect(parseDb(h.file).oggetti[r!.chiave].contenitore).toBe('korred');
+    await s.setWorn(r!.chiave);
+    let o = parseDb(h.file).oggetti[r!.chiave];
+    expect(o.contenitore).toBeUndefined();
+    expect(o.slot).toBe(INDOSSATO);
+    await s.equipment('Rigel', [{ slot: 'sul dito destro', nome: o.nome! }]);
+    o = parseDb(h.file).oggetti[r!.chiave];
+    expect(o.slot).toBe('sul dito destro');
+    // un secondo identify dice dove l'avevi addosso
+    const r2 = await s.identify(read(ANELLO)[0].c, undefined, 'Rigel');
+    expect(r2!.slot).toBe('sul dito destro');
   });
 
   it('file che non si legge: non lo sovrascrive; spento: non scrive', async () => {
