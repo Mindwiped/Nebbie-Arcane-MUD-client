@@ -17,6 +17,7 @@
     settings,
     onpreview,
     ontest,
+    oncheckupdate,
     onsave,
     onclose,
   }: {
@@ -24,6 +25,8 @@
     /** Applica senza salvare (anteprima). */
     onpreview: (s: Settings) => void;
     ontest: (k: AlertKind) => void;
+    /** Cerca subito una versione nuova; restituisce l'esito da mostrare. */
+    oncheckupdate: () => Promise<string>;
     onsave: (s: Settings) => void;
     onclose: () => void;
   } = $props();
@@ -36,9 +39,19 @@
     onpreview($state.snapshot(draft) as Settings);
   });
 
+  let updateResult = $state('');
+  let checking = $state(false);
+  async function checkUpdate() {
+    checking = true;
+    updateResult = 'Controllo…';
+    updateResult = await oncheckupdate();
+    checking = false;
+  }
+
   function reset() {
-    // la cartella del Reliquiario non è un'impostazione d'aspetto: resta
-    draft = { ...defaultSettings(), reliquiario: draft.reliquiario };
+    // Reliquiario e aggiornamenti non sono impostazioni d'aspetto: restano
+    const { reliquiario, aggiornamenti } = draft;
+    draft = { ...defaultSettings(), reliquiario, aggiornamenti };
   }
 
   async function chooseRelics() {
@@ -140,6 +153,21 @@
         {#if draft.reliquiario}<button onclick={() => (draft.reliquiario = '')}>Spegni</button>{/if}
       </div>
     </section>
+    <section>
+      <h3>Aggiornamenti</h3>
+      <label class="inline"
+        ><input type="checkbox" bind:checked={draft.aggiornamenti} /> All'avvio avvisa se c'è una versione
+        nuova</label
+      >
+      <p class="hint after">
+        Chiede a GitHub l'ultima versione, al massimo una volta al giorno. Non manda dati tuoi o del
+        personaggio e non installa niente da solo.
+      </p>
+      <div class="row">
+        <button onclick={checkUpdate} disabled={checking}>Controlla ora</button>
+        <span role="status">{updateResult}</span>
+      </div>
+    </section>
   </div>
   <footer>
     <button onclick={reset}>Predefinite</button>
@@ -226,6 +254,7 @@
   }
   .row {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 6px 16px;
     margin-bottom: 8px;
@@ -260,6 +289,9 @@
     margin: 0 0 6px;
     color: var(--text-dim);
     font-size: 12px;
+  }
+  .hint.after {
+    margin-top: 6px;
   }
   .path {
     flex: 1;

@@ -1,5 +1,7 @@
+import { getVersion } from '@tauri-apps/api/app';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import type { Encoding, ServerEvent } from './types';
+import type { UpdateIo } from './updates';
 
 /** Funzioni del backend usate dalla sessione (sostituibili nei test). */
 export interface Backend {
@@ -67,6 +69,16 @@ export const hasPassword = (host: string, utente: string) =>
 export const logsFolder = () => invoke<string>('cartella_log');
 export const startupArgs = () =>
   invoke<{ percorso: string; velocita: number } | null>('argomenti_avvio');
+
+/** Controllo della versione nuova (stato in aggiornamenti.json). */
+export const updateIo: UpdateIo = {
+  installed: getVersion,
+  latest: () => invoke<string | null>('ultima_versione'),
+  read: () => readData('aggiornamenti'),
+  write: (json) => writeData('aggiornamenti', json),
+  now: Date.now,
+};
+export const openReleasesPage = () => invoke<void>('apri_pagina_versioni');
 
 /** Messaggio leggibile da un errore di `invoke` (il backend restituisce stringhe). */
 export function errorMessage(e: unknown): string {

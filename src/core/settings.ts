@@ -30,6 +30,8 @@ export interface Settings {
   sogliaHp: number;
   /** Cartella del Reliquiario (identi.js); vuota = spento. */
   reliquiario: string;
+  /** All'avvio controlla su GitHub se c'è una versione nuova (al massimo una volta al giorno). */
+  aggiornamenti: boolean;
 }
 
 export const ALERT_LABELS: Record<AlertKind, string> = {
@@ -65,6 +67,7 @@ export function defaultSettings(): Settings {
     },
     sogliaHp: 30,
     reliquiario: '',
+    aggiornamenti: true,
   };
 }
 
@@ -100,6 +103,7 @@ export function parseSettings(json: string | null): Settings {
     avvisi,
     sogliaHp: clamp(d.sogliaHp, 5, 90, def.sogliaHp),
     reliquiario: typeof d.reliquiario === 'string' ? d.reliquiario.trim() : '',
+    aggiornamenti: typeof d.aggiornamenti === 'boolean' ? d.aggiornamenti : def.aggiornamenti,
   };
 }
 

@@ -2,6 +2,15 @@
 
 ## Non rilasciato
 
+## 0.3.0 (2026-12-29)
+
+### Avviso di versione nuova (2026-12-29)
+
+- All'avvio, al massimo una volta al giorno, il client chiede a GitHub l'ultima release. Se è più
+  nuova di quella installata compare una striscia in alto: vai al download, ignora questa
+  versione, nascondi. Non scarica e non installa niente; senza rete non succede nulla.
+- Impostazioni → Aggiornamenti: si spegne, oppure «Controlla ora».
+
 ## 0.2.0 (2026-12-29)
 
 ### Versione nel nome dell'app (2026-12-29)

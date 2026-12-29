@@ -13,9 +13,11 @@ describe('impostazioni', () => {
         suoni: false,
         avvisi: { tell: { suono: false }, gruppo: 'sì' },
         sogliaHp: 25,
+        aggiornamenti: false,
       }),
     );
     expect(s).toMatchObject({ tema: 'scuro', testo: 28, scala: 70, suoni: false, sogliaHp: 25 });
+    expect(s.aggiornamenti).toBe(false);
     expect(s.avvisi.tell).toEqual({ suono: false, notifica: true });
     expect(s.avvisi.gruppo).toEqual(defaultSettings().avvisi.gruppo);
   });

@@ -49,6 +49,9 @@ Il testo del MUD con i suoi colori, con lo sfondo rosso o verde sulle righe dell
 avvisi con suono e notifica si scelgono in *Impostazioni*, dove ci sono anche i
 temi Scuro, Nero e Chiaro.
 
+All'avvio il client avvisa se su GitHub è uscita una versione nuova; il controllo si spegne o si
+lancia a mano in *Impostazioni → Aggiornamenti*.
+
 ## Stanza
 
 Titolo, uscite e cosa c'è nella stanza dove sei, letti dal testo del MUD.

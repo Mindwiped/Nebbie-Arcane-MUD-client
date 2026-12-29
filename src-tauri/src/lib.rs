@@ -12,6 +12,7 @@ pub mod replay;
 pub mod session_log;
 pub mod storage;
 pub mod telnet;
+pub mod updates;
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -249,6 +250,19 @@ fn cartella_log(app: AppHandle) -> CmdResult<String> {
     Ok(logs_dir(&app)?.display().to_string())
 }
 
+/// Ultima versione pubblicata su GitHub (`None` = nessuna release).
+#[tauri::command]
+async fn ultima_versione() -> CmdResult<Option<String>> {
+    tauri::async_runtime::spawn_blocking(updates::latest)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn apri_pagina_versioni() -> CmdResult {
+    updates::open_page()
+}
+
 #[derive(Serialize, Debug, PartialEq)]
 struct ReplayArgs {
     percorso: String,
@@ -314,6 +328,8 @@ pub fn run() {
             leggi_bestiario,
             cartella_log,
             argomenti_avvio,
+            ultima_versione,
+            apri_pagina_versioni,
         ])
         .run(tauri::generate_context!())
         .expect("errore durante l'avvio dell'applicazione Tauri");

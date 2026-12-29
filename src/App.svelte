@@ -5,11 +5,13 @@
     errorMessage,
     hasPassword,
     logsFolder,
+    openReleasesPage,
     readData,
     readMobs,
     readRelics,
     startupArgs,
     tauriBackend,
+    updateIo,
     writeData,
     writeRelics,
   } from './core/backend';
@@ -59,8 +61,10 @@
   import { parseTargetFile, serializeTargetFile } from './nebbie/spells/autoTarget';
   import { Alerter } from './ui/alerts';
   import { defaultSettings, loadSettings, saveSettings, type Settings } from './core/settings';
+  import { checkAtStartup, checkNow, ignore } from './core/updates';
   import { emptyLayouts, type LayoutsFile } from './ui/dock/layouts';
   import ProfileEditor from './ui/ProfileEditor.svelte';
+  import UpdateNotice from './ui/UpdateNotice.svelte';
 
   // Collegamento tra interfaccia e sessione: niente logica di dominio qui.
   const sessionState = $state(initialState());
@@ -81,6 +85,8 @@
   /** Impostazioni (aspetto e avvisi) e finestra per cambiarle. */
   let settings = $state<Settings>(defaultSettings());
   let settingsOpen = $state(false);
+  /** Versione più nuova trovata su GitHub, finché l'avviso è visibile. */
+  let newVersion = $state<string | undefined>();
   /** Abbreviazioni degli incantesimi (si apre dalla finestra Automazioni). */
   let spellsOpen = $state(false);
   /** Script utente (si apre dalla finestra Automazioni). */
@@ -341,6 +347,8 @@
     } catch (e) {
       session.error(errorMessage(e));
     }
+    // in sottofondo: con GitHub lento o irraggiungibile il client parte lo stesso
+    if (settings.aggiornamenti) void checkAtStartup(updateIo).then((v) => (newVersion = v));
     selectedId = profilesFile.ultimo ?? profilesFile.profili[0]?.id;
     if (profilesFile.profili.length === 0) {
       session.system('Crea il profilo del tuo primo personaggio per collegarti.');
@@ -354,6 +362,24 @@
     }
     inputLine.focus();
   });
+
+  /** "Controlla ora" delle impostazioni: esito in parole. */
+  async function checkUpdate(): Promise<string> {
+    try {
+      newVersion = await checkNow(updateIo);
+      return newVersion
+        ? `È uscita la versione ${newVersion}.`
+        : `Hai già l'ultima versione (${await updateIo.installed()}).`;
+    } catch (e) {
+      return `Controllo non riuscito: ${errorMessage(e)}`;
+    }
+  }
+
+  function ignoreUpdate() {
+    newVersion = undefined;
+    ignore(updateIo).catch((e) => session.error(`Scelta non salvata: ${errorMessage(e)}`));
+    inputLine.focus();
+  }
 
   async function persist(file: ProfilesFile) {
     try {
@@ -453,25 +479,38 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 <main>
-  <ConnectionBar
-    profiles={profilesFile.profili}
-    bind:selectedId
-    {sessionState}
-    autoLogin={profilesFile.account.accessoAutomatico}
-    ontoggleautologin={toggleAutoLogin}
-    onconnect={connect}
-    ondisconnect={() => session.disconnect()}
-    oneditprofiles={() => {
-      editorSection = undefined;
-      editorOpen = true;
-    }}
-    onreplay={replay}
-    onstopreplay={() => session.stopReplay()}
-  >
-    <LayoutMenu {dock} {layouts} {openIds} />
-    <button onclick={() => (automationOpen = true)}>Automazioni…</button>
-    <button onclick={() => (settingsOpen = true)}>Impostazioni…</button>
-  </ConnectionBar>
+  <div>
+    <ConnectionBar
+      profiles={profilesFile.profili}
+      bind:selectedId
+      {sessionState}
+      autoLogin={profilesFile.account.accessoAutomatico}
+      ontoggleautologin={toggleAutoLogin}
+      onconnect={connect}
+      ondisconnect={() => session.disconnect()}
+      oneditprofiles={() => {
+        editorSection = undefined;
+        editorOpen = true;
+      }}
+      onreplay={replay}
+      onstopreplay={() => session.stopReplay()}
+    >
+      <LayoutMenu {dock} {layouts} {openIds} />
+      <button onclick={() => (automationOpen = true)}>Automazioni…</button>
+      <button onclick={() => (settingsOpen = true)}>Impostazioni…</button>
+    </ConnectionBar>
+    {#if newVersion}
+      <UpdateNotice
+        versione={newVersion}
+        onopen={() => openReleasesPage().catch((e) => session.error(errorMessage(e)))}
+        onignore={ignoreUpdate}
+        onclose={() => {
+          newVersion = undefined;
+          inputLine.focus();
+        }}
+      />
+    {/if}
+  </div>
   <GroupToggles
     groups={automation.gruppi}
     profileId={selectedId}
@@ -584,6 +623,7 @@
     {settings}
     onpreview={applySettings}
     ontest={(k) => alerter.play(k)}
+    oncheckupdate={checkUpdate}
     onsave={(s) => {
       if (s.reliquiario !== settings.reliquiario) void session.relics.setFolder(s.reliquiario);
       settings = s;

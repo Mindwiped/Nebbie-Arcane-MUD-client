@@ -66,6 +66,17 @@ percorsi, script e log.
 Non tenere aperte insieme l'app e la versione di sviluppo (`npm run tauri dev`): scriverebbero
 sugli stessi file.
 
+## Pubblicare una versione
+
+Il client avvisa chi lo usa quando su GitHub esce una **release** più nuova della sua (il solo push
+del codice non basta). Dopo il push:
+
+1. Sulla pagina del progetto su GitHub: **Releases → Draft a new release**.
+2. In **Choose a tag** scrivi `v` e la versione, per esempio `v0.3.0`, e scegli **Create new tag**.
+   Il numero deve essere quello di `package.json`: l'avviso confronta questo.
+3. Trascina nella pagina il `.dmg` e premi **Publish release**. Le bozze e le «pre-release» non fanno
+   partire l'avviso.
+
 ## Passarlo ad altri giocatori
 
 Il `.dmg` contiene solo il programma. I dati di chi lo usa nascono vuoti sul suo Mac: profili,
