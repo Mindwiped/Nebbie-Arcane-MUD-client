@@ -1,5 +1,6 @@
 import type { DockviewApi } from 'dockview';
 import type { Component } from 'svelte';
+import { currentSizes, restoreSizes } from './keepSizes';
 import Output from '../Output.svelte';
 import AffectsPanel from '../panels/AffectsPanel.svelte';
 import AutomationsPanel from '../panels/AutomationsPanel.svelte';
@@ -123,6 +124,7 @@ export function openPanel(api: DockviewApi, id: string): void {
   const def = panelDef(id);
   if (!def || api.getPanel(id)) return;
   const output = id !== 'output' ? api.getPanel('output') : undefined;
+  const before = output && currentSizes(api);
   api.addPanel({
     id,
     component: id,
@@ -138,4 +140,5 @@ export function openPanel(api: DockviewApi, id: string): void {
         }
       : {}),
   });
+  restoreSizes(api, before);
 }

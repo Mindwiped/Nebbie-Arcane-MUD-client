@@ -1,6 +1,6 @@
 [package]
 name = "nebbie-client"
-version = "0.3.0"
+version = "0.3.1"
 description = "Client MUD desktop per Nebbie Arcane"
 authors = ["Mindwiped"]
 license = ""

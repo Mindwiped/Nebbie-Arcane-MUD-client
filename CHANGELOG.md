@@ -2,6 +2,13 @@
 
 ## Non rilasciato
 
+## 0.3.1 (2026-12-29)
+
+### Aprire e chiudere i pannelli non cambia più le misure (2026-12-29)
+
+- Un pannello che si apre prende spazio solo dall'Output; quando si chiude lo spazio torna
+  all'Output. Prima tutte le colonne venivano rese uguali e andavano risistemate a mano.
+
 ## 0.3.0 (2026-12-29)
 
 ### Avviso di versione nuova (2026-12-29)

@@ -14,6 +14,7 @@
   import { defaultLayout, openPanel, panelDef, PANELS } from './panels';
   import { SveltePanel } from './sveltePanel';
   import { FitActions } from './fitHeight';
+  import { currentSizes, restoreSizes } from './keepSizes';
 
   /**
    * Area a pannelli agganciabili (dockview): si trascinano le schede per affiancare,
@@ -82,7 +83,16 @@
         });
       },
     });
+    // Chiudendo un pannello (dal menu o dalla sua ×) gli altri tengono le loro misure.
+    let beforeClose: ReturnType<typeof currentSizes>;
     const subs = [
+      api.onWillMutateLayout((e) => {
+        beforeClose = api && ready && e.kind === 'remove' ? currentSizes(api) : undefined;
+      }),
+      api.onDidMutateLayout((e) => {
+        if (api && e.kind === 'remove') restoreSizes(api, beforeClose);
+        beforeClose = undefined;
+      }),
       api.onDidLayoutChange(() => {
         refreshOpen();
         scheduleSave();
