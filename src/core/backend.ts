@@ -76,7 +76,6 @@ export const updateIo: UpdateIo = {
   latest: () => invoke<string | null>('ultima_versione'),
   read: () => readData('aggiornamenti'),
   write: (json) => writeData('aggiornamenti', json),
-  now: Date.now,
 };
 export const openReleasesPage = () => invoke<void>('apri_pagina_versioni');
 

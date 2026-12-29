@@ -30,7 +30,7 @@ export interface Settings {
   sogliaHp: number;
   /** Cartella del Reliquiario (identi.js); vuota = spento. */
   reliquiario: string;
-  /** All'avvio controlla su GitHub se c'è una versione nuova (al massimo una volta al giorno). */
+  /** All'avvio controlla su GitHub se c'è una versione nuova. */
   aggiornamenti: boolean;
 }
 

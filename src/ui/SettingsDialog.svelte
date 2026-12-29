@@ -160,8 +160,8 @@
         nuova</label
       >
       <p class="hint after">
-        Chiede a GitHub l'ultima versione, al massimo una volta al giorno. Non manda dati tuoi o del
-        personaggio e non installa niente da solo.
+        Chiede a GitHub l'ultima versione, a ogni avvio. Non manda dati tuoi o del personaggio e non
+        installa niente da solo.
       </p>
       <div class="row">
         <button onclick={checkUpdate} disabled={checking}>Controlla ora</button>

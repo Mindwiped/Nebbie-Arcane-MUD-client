@@ -2,6 +2,13 @@
 
 ## Non rilasciato
 
+## 0.3.2 (2026-12-29)
+
+### Avviso di versione nuova a ogni avvio (2026-12-29)
+
+- Il client controlla se c'è una versione nuova ogni volta che si apre. Prima lo faceva al
+  massimo una volta al giorno, e una versione uscita nel frattempo si vedeva solo il giorno dopo.
+
 ## 0.3.1 (2026-12-29)
 
 ### Aprire e chiudere i pannelli non cambia più le misure (2026-12-29)

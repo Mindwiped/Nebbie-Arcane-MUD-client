@@ -1,17 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkAtStartup, checkNow, DAY, ignore, isNewer, type UpdateIo } from './updates';
+import { checkAtStartup, checkNow, ignore, isNewer, type UpdateIo } from './updates';
 
 function fake(latest: string | null, installed = '0.2.0') {
   let file: string | null = null;
-  const t = { now: 10 * DAY };
   const io = {
     installed: async () => installed,
     latest: vi.fn(async () => latest),
     read: async () => file,
     write: async (j: string) => void (file = j),
-    now: () => t.now,
   } satisfies UpdateIo;
-  return { io, t, setFile: (s: string) => (file = s) };
+  return { io, setFile: (s: string) => (file = s) };
 }
 
 describe('avviso di versione nuova', () => {
@@ -25,15 +23,18 @@ describe('avviso di versione nuova', () => {
     expect(isNewer('', '0.2.0')).toBe(false);
   });
 
-  it('chiede una volta al giorno, ma ricorda la versione trovata', async () => {
-    const { io, t } = fake('v0.3.0');
+  it('chiede a ogni avvio: una versione appena uscita si vede subito', async () => {
+    const { io } = fake('v0.2.0');
+    expect(await checkAtStartup(io)).toBeUndefined();
+    io.latest.mockResolvedValue('v0.3.0');
     expect(await checkAtStartup(io)).toBe('0.3.0');
-    t.now += DAY - 1;
-    expect(await checkAtStartup(io)).toBe('0.3.0');
-    expect(io.latest).toHaveBeenCalledTimes(1);
-    t.now += 1;
+  });
+
+  it('senza rete ricorda la versione già trovata', async () => {
+    const { io } = fake('v0.3.0');
     await checkAtStartup(io);
-    expect(io.latest).toHaveBeenCalledTimes(2);
+    io.latest.mockRejectedValueOnce('GitHub non raggiungibile');
+    expect(await checkAtStartup(io)).toBe('0.3.0');
   });
 
   it('tace se la versione è la stessa o non ci sono release', async () => {
@@ -42,12 +43,11 @@ describe('avviso di versione nuova', () => {
   });
 
   it('ignorata una versione, torna ad avvisare con la successiva', async () => {
-    const { io, t } = fake('v0.3.0');
+    const { io } = fake('v0.3.0');
     await checkAtStartup(io);
     await ignore(io);
     expect(await checkAtStartup(io)).toBeUndefined();
     io.latest.mockResolvedValue('v0.4.0');
-    t.now += DAY;
     expect(await checkAtStartup(io)).toBe('0.4.0');
   });
 
