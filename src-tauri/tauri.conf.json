@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Nebbie Client",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "io.github.mindwiped.nebbie-client",
   "build": {
     "frontendDist": "../dist",

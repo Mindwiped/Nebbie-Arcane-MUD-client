@@ -72,8 +72,8 @@ Come si usa ogni pannello è scritto in [docs/GUIDA.md](docs/GUIDA.md).
 
 L'app si firma con un certificato autofirmato che resta sul tuo Mac. Serve perché la password
 del MUD sta nel Portachiavi, e macOS la lascia leggere solo al programma che l'ha salvata,
-riconoscendolo dalla firma. Con una firma sempre uguale basta dire "Consenti sempre" una volta,
-e macOS non chiede più niente, neanche dopo gli aggiornamenti.
+riconoscendolo dalla firma. Al primo avvio di ogni versione nuova macOS chiede la password
+del Mac: scegli "Consenti sempre" e fino all'aggiornamento successivo non la chiede più.
 
 1. Apri **Accesso Portachiavi** e seleziona il portachiavi **login**.
 2. Dal menu scegli **Accesso Portachiavi → Assistente Certificato → Crea un certificato…**
@@ -91,8 +91,7 @@ e macOS non chiede più niente, neanche dopo gli aggiornamenti.
 macOS lo segna come "non attendibile": per firmare sul proprio Mac va bene così.
 
 Se non vuoi creare il certificato, in `src-tauri/tauri.conf.json` metti
-`"signingIdentity": "-"` (firma ad hoc). Funziona lo stesso, ma a ogni nuova versione macOS ti
-richiede il permesso per la password.
+`"signingIdentity": "-"` (firma ad hoc). Il client funziona lo stesso.
 
 ### Creare l'app
 
@@ -100,10 +99,10 @@ richiede il permesso per la password.
 npm run pacchetto
 ```
 
-La prima volta Cargo compila tutte le dipendenze e ci mette qualche minuto. Il risultato è in
-`src-tauri/target/release/bundle/`: `macos/Nebbie Client.app` e il disco in `dmg/`. Apri il
-`.dmg` e trascina **Nebbie Client** in **Applicazioni**. Per aggiornare, rifai il pacchetto e
-sostituisci l'app. Altri dettagli in [docs/PACCHETTO.md](docs/PACCHETTO.md).
+La prima volta Cargo compila tutte le dipendenze e ci mette qualche minuto. Il risultato è
+`src-tauri/target/release/bundle/dmg/Nebbie Client <versione>.dmg`: aprilo e trascina l'app in
+**Applicazioni**. Per aggiornare, aumenta la versione (`npm version minor --no-git-tag-version`),
+rifai il pacchetto e butta l'app vecchia. Altri dettagli in [docs/PACCHETTO.md](docs/PACCHETTO.md).
 
 Per Windows c'è `npm run pacchetto:windows`, che dal Mac crea uno zip portabile (serve
 `cargo-xwin` con `llvm` e `lld` di Homebrew).

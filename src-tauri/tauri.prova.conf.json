@@ -1,11 +1,11 @@
 {
-  "productName": "Nebbie Client 2.0",
+  "productName": "Nebbie Client Prova",
   "identifier": "io.github.mindwiped.nebbie-client-2",
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "Nebbie Client 2.0",
+        "title": "Nebbie Client Prova",
         "width": 1400,
         "height": 900,
         "minWidth": 900,

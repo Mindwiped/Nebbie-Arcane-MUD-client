@@ -2,6 +2,15 @@
 
 ## Non rilasciato
 
+## 0.2.0 (2026-12-29)
+
+### Versione nel nome dell'app (2026-12-29)
+
+- L'app si chiama `Nebbie Client 0.2.0`: il numero si vede in Applicazioni, in Spotlight, nella
+  barra dei menu e nel titolo della finestra. Dati e password restano quelli di prima.
+- `npm run pacchetto` non lascia più una copia dell'app nel progetto e si rifiuta di creare due
+  volte la stessa versione.
+
 ### Trigger: il testo del MUD non può aggiungere comandi (2026-12-27)
 
 - Un trigger che riusa il testo catturato (`$1`) lo manda com'è: se contiene `;` o `#n` non

@@ -1,7 +1,7 @@
 {
   "name": "nebbie-client",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Client MUD desktop per Nebbie Arcane",
   "type": "module",
   "scripts": {
@@ -17,14 +17,14 @@
     "format:check": "prettier --check .",
     "mock": "cargo run --manifest-path src-tauri/Cargo.toml --features mock --bin mock-server --",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
-    "pacchetto": "RUSTFLAGS=\"--remap-path-prefix=$HOME=~\" tauri build",
+    "pacchetto": "node tools/pacchetto.mjs",
     "assistente:dev": "vite --config assistente/vite.config.ts",
     "assistente:build": "vite build --config assistente/vite.config.ts",
     "assistente": "cd assistente && tauri dev",
     "assistente:pacchetto": "cd assistente && RUSTFLAGS=\"--remap-path-prefix=$HOME=~\" tauri build",
     "test:rust:assistente": "cargo test --manifest-path assistente/src-tauri/Cargo.toml",
     "pacchetto:prova": "RUSTFLAGS=\"--remap-path-prefix=$HOME=~\" tauri build --config src-tauri/tauri.prova.conf.json",
-    "pacchetto:windows": "RUSTFLAGS=\"--remap-path-prefix=$HOME=~\" tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis"
+    "pacchetto:windows": "node tools/pacchetto.mjs --windows"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "6.2.5",
