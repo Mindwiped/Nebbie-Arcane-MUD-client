@@ -30,6 +30,10 @@ keyring = { version = "3", features = ["apple-native", "windows-native"] }
 tauri-plugin-notification = "=2.8.0"
 flate2 = "1.1"
 
+# Linux: password nel Secret Service (GNOME Keyring, KWallet, KeePassXC...).
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+
 # Server MUD finto per le prove: non entra nel pacchetto dell'app.
 [[bin]]
 name = "mock-server"

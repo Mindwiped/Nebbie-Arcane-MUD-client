@@ -107,6 +107,47 @@ rifai il pacchetto e butta l'app vecchia. Altri dettagli in [docs/PACCHETTO.md](
 Per Windows c'è `npm run pacchetto:windows`, che dal Mac crea uno zip portabile (serve
 `cargo-xwin` con `llvm` e `lld` di Homebrew).
 
+### NixOS / Linux
+
+Questo fork aggiunge un `flake.nix` e il supporto al Secret Service (GNOME Keyring, KWallet,
+KeePassXC) per la password del MUD, al posto del Portachiavi di macOS. Serve solo Nix con i flake.
+
+Provare senza installare:
+
+```bash
+nix run github:crivotz/Nebbie-Arcane-MUD-client
+```
+
+Ambiente di sviluppo (Rust, Node, WebKitGTK, tauri-cli):
+
+```bash
+nix develop
+npm ci
+npm run tauri dev
+```
+
+Compilare dal clone locale: `nix build` e poi `./result/bin/nebbie-client`.
+
+Installarlo in NixOS: aggiungi l'input nel tuo `flake.nix` e il pacchetto nei programmi di sistema o di Home Manager.
+
+```nix
+inputs.nebbie-client = {
+  url = "github:crivotz/Nebbie-Arcane-MUD-client";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+# ...
+home.packages = [ inputs.nebbie-client.packages.${pkgs.system}.default ];
+```
+
+Note:
+- Per salvare la password serve un servizio Secret Service attivo (per esempio
+  `services.gnome.gnome-keyring.enable = true;`). Senza, il client funziona ma la password va
+  reinserita a ogni avvio.
+- Se la finestra resta bianca, prova con `WEBKIT_DISABLE_DMABUF_RENDERER=1` (già impostato in `nix develop`).
+- Dopo aver cambiato `package-lock.json` il build Nix fallisce con "hash mismatch": copia l'hash
+  indicato da `got:` in `npmDeps.hash` dentro `flake.nix`.
+- Il pacchetto macOS (`npm run pacchetto`, firma, `.dmg`) non serve su Linux.
+
 ## Primo avvio
 
 1. **Se macOS non la vuole aprire.** L'app non è notarizzata da Apple, quindi se l'hai
