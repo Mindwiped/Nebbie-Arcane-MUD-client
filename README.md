@@ -115,7 +115,7 @@ KeePassXC) per la password del MUD, al posto del Portachiavi di macOS. Serve sol
 Provare senza installare:
 
 ```bash
-nix run github:crivotz/Nebbie-Arcane-MUD-client
+nix run github:Mindwiped/Nebbie-Arcane-MUD-client
 ```
 
 Ambiente di sviluppo (Rust, Node, WebKitGTK, tauri-cli):
@@ -132,7 +132,7 @@ Installarlo in NixOS: aggiungi l'input nel tuo `flake.nix` e il pacchetto nei pr
 
 ```nix
 inputs.nebbie-client = {
-  url = "github:crivotz/Nebbie-Arcane-MUD-client";
+  url = "github:Mindwiped/Nebbie-Arcane-MUD-client";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 # ...
