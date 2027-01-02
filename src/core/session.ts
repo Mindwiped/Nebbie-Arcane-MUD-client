@@ -71,6 +71,8 @@ import { RelicStore } from '../nebbie/relics/store';
 const LOOT_REPLY =
   /^Prendi .+ da (?:il |lo |la |l'|i |gli |le |a |an? )?(?:corpo|resti|cadavere|pile of dust)/i;
 const LOOT_CMD = /^(?:get|prendi)\s.*\b(?:corp\w*|cadavere|dust|resti)\b/i;
+/** `cast 'sanctuary' pandora`: il bersaglio (quarto pezzo), se c'è. Accetta le abbreviazioni di cast. */
+const CAST_TARGET = /^c(?:a(?:st?)?)?\s+(?:'[^']*'|"[^"]*"|\S+)\s+(\S+)/i;
 
 /** Le monete contate entro questo tempo dalla riga del loot vengono dal cadavere. */
 const LOOT_GOLD_MS = 2000;
@@ -237,6 +239,8 @@ export class Session {
   private autoInFlight = 0;
   /** Ultima riga "Prendi … da il corpo": le monete contate subito dopo vengono dal cadavere. */
   private lootAt = 0;
+  /** Bersaglio dell'ultimo `cast` mandato: chi lancia su un altro non si becca il timer. */
+  private castTarget?: string;
   /**
    * Ora dell'ultimo comando automatico: un prompt arrivato insieme alla riga che l'ha fatto
    * partire (fine di un incantesimo e prompt nello stesso blocco) non è la sua risposta.
@@ -357,6 +361,8 @@ export class Session {
       }
     });
     this.bus.on('commandSent', ({ text }) => {
+      const ct = CAST_TARGET.exec(text.trim());
+      if (ct) this.castTarget = ct[1].toLowerCase();
       this.autoTarget.sent(text);
       if (LOOT_CMD.test(text.trim())) this.keep.lootSent();
       this.theft.onCommand();
@@ -409,7 +415,19 @@ export class Session {
       this.timers.onAtt(incantesimi, tick);
       syncTimers();
     });
-    this.bus.on('spellCast', ({ nome }) => (this.timers.onCast(nome), syncTimers()));
+    this.bus.on('spellCast', ({ nome }) => {
+      // Il MUD scrive la stessa riga di lancio anche su un altro (log 2027-01-02: `cast 'sanc'
+      // pandora` → solo "Pronunci le parole"; su di te segue "Inizi a brillare…"): il timer
+      // parte solo se il bersaglio manca o sei tu (nome, anche abbreviato, o me/self).
+      const t = this.castTarget;
+      this.castTarget = undefined;
+      const io = this.pgName().toLowerCase();
+      // senza il nome del pg non si può dire chi è il bersaglio: resta il comportamento di prima
+      const suMe = !t || t === 'me' || t === 'self' || io === '' || io.startsWith(t);
+      if (!suMe) return;
+      this.timers.onCast(nome);
+      syncTimers();
+    });
     this.bus.on('affectEnd', ({ nome, avviso, parziale }) => {
       // Le scadenze vere (e gli avvisi) cadono sul tick del MUD; una fine fuori tempo è un
       // dispel: toglie il timer ma non sposta il tick e non insegna la durata.

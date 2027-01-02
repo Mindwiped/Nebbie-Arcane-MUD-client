@@ -409,6 +409,26 @@ describe('Session: statistiche, timer e allarme furto', () => {
   });
 });
 
+describe('Session: lanci su altri (log 2027-01-02)', () => {
+  it('cast su un altro non avvia il timer su di te; su di te o senza bersaglio sì', async () => {
+    const { session, emit, line } = await connected();
+    session.setLearnedDurations({ sanctuary: 300_000 });
+    session.state.promptName = 'Adon';
+    emit({ type: 'lines', lines: [line('Adon PF: 207/207 MA: 421/421 MV: 62/62 [T] >> ', true)] });
+    const lancia = async (cmd: string) => {
+      await session.sendInput(cmd);
+      emit({
+        type: 'lines',
+        lines: [line("Pronunci le parole, 'sanctuary'."), line('Adon PF: 1/1 [T] >> ', true)],
+      });
+    };
+    await lancia("cast 'sanc' pandora");
+    expect(session.state.timers).toEqual([]);
+    await lancia("cast 'sanc' adon");
+    expect(session.state.timers.map((t) => t.nome)).toEqual(['sanctuary']);
+  });
+});
+
 describe('Session: tick dalle scadenze', () => {
   it('una scadenza vera fissa il tick, un immagine distrutta no', async () => {
     const { session, emit, line } = await connected();
