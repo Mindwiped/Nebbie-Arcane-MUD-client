@@ -15,6 +15,12 @@ export interface ActionButton {
   tasto: string;
   /** `globale` oppure l'id del profilo. */
   ambito: string;
+  /**
+   * Incantesimo da seguire (es. `armor`, come lo chiama `att`), vuoto = nessuno. Il pulsante
+   * diventa verde se è attivo (con i tick che restano), giallo se sta per finire, rosso se non c'è;
+   * finché lo stato non è noto vale il colore scelto.
+   */
+  effetto: string;
 }
 
 export interface ButtonsFile {
@@ -38,6 +44,7 @@ export function newButton(ambito = GLOBAL): ActionButton {
     colore: '',
     tasto: '',
     ambito,
+    effetto: '',
   };
 }
 
@@ -91,6 +98,7 @@ export function parseButtons(json: string | null): ButtonsFile {
       etichetta: str(b.etichetta),
       comando: str(b.comando),
       colore: str(b.colore),
+      effetto: str(b.effetto).trim(),
       tasto: SHORTCUTS.includes(str(b.tasto)) ? str(b.tasto) : '',
       ambito: str(b.ambito) || GLOBAL,
     }));

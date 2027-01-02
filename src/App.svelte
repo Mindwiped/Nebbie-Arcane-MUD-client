@@ -539,7 +539,12 @@
     {sessionState}
     onoutput={(o) => (output = o)}
   />
-  <ButtonBar buttons={visibleButtons} onpress={pressButton} onedit={() => (buttonsOpen = true)} />
+  <ButtonBar
+    buttons={visibleButtons}
+    onpress={pressButton}
+    onedit={() => (buttonsOpen = true)}
+    {sessionState}
+  />
   <Bars vitals={sessionState.vitals} oro={sessionState.oro} />
   <SequenceStrip {session} {sessionState} />
   <InputLine bind:this={inputLine} {session} {sessionState} onpage={(d) => output?.page(d)} />

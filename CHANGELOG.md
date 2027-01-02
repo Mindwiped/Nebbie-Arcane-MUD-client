@@ -2,6 +2,17 @@
 
 ## Non rilasciato
 
+### Pulsanti che seguono un incantesimo (2027-01-02)
+
+- Nuovo campo **Effetto** nei pulsanti (editor ✎, con i nomi degli incantesimi come suggerimento):
+  un pulsante come `cast 'armor' {pg}` con effetto `armor` diventa **verde** con i tick che
+  restano quando l'incantesimo è attivo, **giallo** se sta per finire, **rosso** se non c'è.
+  Finché lo stato non è noto vale il colore scelto. Vale per qualunque incantesimo: lo stato viene
+  dalle lettere del prompt (`[ST]`) e dai timer (`att`, lanci e messaggi di fine). Il testo dei
+  pulsanti colorati dallo stato è scuro.
+- Con le scorciatoie F1-F12 / ⌥1-⌥0 e i pulsanti per profilo (una barra per personaggio) sostituisce
+  la barra "Azioni" di Mudlet senza bisogno di uno script.
+
 ### Fine degli incantesimi: tutti quelli del server (2027-01-02)
 
 - Prima il client riconosceva solo 9 messaggi di fine incantesimo: sanctuary, bless, aid,

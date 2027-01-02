@@ -44,8 +44,23 @@ describe('pulsanti', () => {
       '{"pulsanti":[{"id":"x","etichetta":"A","comando":"n","tasto":"F99"},3]}',
     );
     expect(f.pulsanti).toEqual([
-      { id: 'x', etichetta: 'A', comando: 'n', colore: '', tasto: '', ambito: GLOBAL },
+      { id: 'x', etichetta: 'A', comando: 'n', colore: '', effetto: '', tasto: '', ambito: GLOBAL },
     ]);
     expect(() => parseButtons('{')).toThrow(/danneggiato/);
+  });
+
+  it('effetto: vuoto di partenza, letto dal file e ripulito; i file vecchi senza il campo restano validi', () => {
+    expect(newButton().effetto).toBe('');
+    const f = parseButtons(
+      JSON.stringify({
+        versione: 1,
+        pulsanti: [
+          { id: 'a', etichetta: 'ARMOR', comando: "cast 'armor' {pg}", effetto: '  armor ' },
+          { id: 'b', etichetta: 'Vecchio', comando: 'look' },
+          { id: 'c', etichetta: 'Storto', comando: 'look', effetto: 5 },
+        ],
+      }),
+    );
+    expect(f.pulsanti.map((b) => b.effetto)).toEqual(['armor', '', '']);
   });
 });

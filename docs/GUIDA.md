@@ -93,6 +93,24 @@ in JavaScript: vedi [SCRIPT.md](SCRIPT.md).
 La barra sopra HP/MP/MV (✎ per modificarla) ha pulsanti con un comando, un colore e una
 scorciatoia (F1-F12, ⌥1-⌥0) che funziona anche mentre scrivi.
 
+Nel comando `{pg}` diventa il nome del personaggio con cui giochi: `cast 'second wind' {pg}` lancia su
+te stesso con qualunque pg, quindi un pulsante così può valere per **tutti i personaggi**. Conviene
+sempre al posto del nome scritto a mano: senza bersaglio il MUD non sceglie te per tutti gli
+incantesimi (solo per quelli che agiscono solo su chi li lancia).
+
+**Pulsanti che seguono un incantesimo.** Nel campo *Effetto* scrivi il nome dell'incantesimo come
+lo chiama `att` (`armor`, `sanctuary`, `true sight`…; l'editor lo suggerisce). Un pulsante
+`cast 'armor' {pg}` con effetto `armor` diventa:
+- **verde** quando è attivo, con i tick che restano accanto all'etichetta;
+- **giallo** quando sta per finire (lettera minuscola nel prompt);
+- **rosso** quando non c'è.
+
+Finché il client non sa lo stato (né `att` letto né lettere nel prompt per quell'incantesimo)
+il pulsante ha il colore che hai scelto. Gli effetti con una lettera nel prompt (`T` true sight,
+`S` sanctuary, `F` fireshield…) sono sempre esatti; gli altri si conoscono dopo `att` e si
+aggiornano con i lanci e i messaggi di fine. Poiché i pulsanti sono per profilo, ogni personaggio
+ha i suoi, quindi non serve un filtro per classe.
+
 ## Percorsi
 
 I percorsi del pacchetto e i tuoi: doppio clic per partire, e nel dettaglio Prova, Inverti,

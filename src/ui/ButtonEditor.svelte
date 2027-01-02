@@ -8,7 +8,11 @@
     type ButtonsFile,
   } from '../core/buttons/model';
   import type { Profile } from '../nebbie/profiles/profiles';
+  import incantesimi from '../nebbie/spells/incantesimi.json';
   import { keyLabel } from './platform';
+
+  /** Nomi degli incantesimi, per il suggerimento del campo "Effetto". */
+  const NOMI_EFFETTI = [...new Set(Object.values(incantesimi.incantesimi))].sort();
 
   /** Editor della barra pulsanti. Lavora su una copia: niente cambia finché non si salva. */
   let {
@@ -88,13 +92,28 @@
         <label>
           <span
             >Comando (come nella riga di comando: alias, <code>;</code>, <code>#3 n</code>,
-            abbreviazioni)</span
+            abbreviazioni; <code>{'{pg}'}</code> = il personaggio attivo)</span
           >
           <input
             bind:value={current.comando}
             spellcheck="false"
-            placeholder="get all.coin corp;get all.coin dust"
+            placeholder="cast 'armor' {'{pg}'}"
           />
+        </label>
+        <label>
+          <span
+            >Effetto da seguire (facoltativo): il pulsante diventa verde se l'incantesimo è attivo,
+            giallo se sta per finire, rosso se non c'è</span
+          >
+          <input
+            bind:value={current.effetto}
+            list="effetti-noti"
+            spellcheck="false"
+            placeholder="armor"
+          />
+          <datalist id="effetti-noti">
+            {#each NOMI_EFFETTI as n (n)}<option value={n}></option>{/each}
+          </datalist>
         </label>
         <div class="row">
           <label>
