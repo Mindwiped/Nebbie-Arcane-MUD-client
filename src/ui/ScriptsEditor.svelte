@@ -3,7 +3,13 @@
   import { oneDark } from '@codemirror/theme-one-dark';
   import { EditorView, basicSetup } from 'codemirror';
   import { onMount } from 'svelte';
-  import { newScriptId, type ScriptsFile, type UserScript } from '../core/scripts/scripts';
+  import {
+    MAX_IMPORT_BYTES,
+    newScriptId,
+    scriptFromFile,
+    type ScriptsFile,
+    type UserScript,
+  } from '../core/scripts/scripts';
 
   /**
    * Script utente (Fase 5): elenco a sinistra, editor JavaScript a destra. "Salva" tiene le
@@ -92,6 +98,39 @@ nebbie.onPrompt((s) => {
     select(s.id);
   }
 
+  let importError = $state('');
+
+  /** Crea uno script nuovo per ogni file scelto (`.js` o testo); non tocca quelli esistenti. */
+  async function importFiles(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const chosen = [...(input.files ?? [])];
+    input.value = ''; // permette di scegliere di nuovo lo stesso file
+    importError = '';
+    const problems: string[] = [];
+    let last: UserScript | undefined;
+    for (const f of chosen) {
+      if (f.size > MAX_IMPORT_BYTES) {
+        problems.push(
+          `${f.name}: troppo grande per essere uno script (${Math.round(f.size / 1024)} KB).`,
+        );
+        continue;
+      }
+      const testo = await f.text();
+      if (testo.includes('\u0000')) {
+        problems.push(`${f.name}: non è un file di testo.`);
+        continue;
+      }
+      last = scriptFromFile(
+        f.name,
+        testo,
+        scripts.map((s) => s.nome),
+      );
+      scripts = [...scripts, last];
+    }
+    importError = problems.join(' ');
+    if (last) select(last.id);
+  }
+
   function remove() {
     if (!current) return;
     onstop(current.id);
@@ -129,6 +168,17 @@ nebbie.onPrompt((s) => {
         </button>
       {/each}
       <button class="add" onclick={add}>+ Nuovo script</button>
+      <label class="add import" title="Crea uno script dal contenuto di un file .js">
+        Importa file…
+        <input
+          type="file"
+          accept=".js,.mjs,text/javascript,text/plain"
+          multiple
+          hidden
+          onchange={importFiles}
+        />
+      </label>
+      {#if importError}<p class="import-err">{importError}</p>{/if}
     </aside>
     <section>
       {#if current}
@@ -270,6 +320,14 @@ nebbie.onPrompt((s) => {
     background: none;
     color: var(--accent);
     text-align: left;
+  }
+  .import {
+    cursor: pointer;
+  }
+  .import-err {
+    margin: 4px 8px;
+    color: var(--err-text);
+    font-size: 11px;
   }
   section {
     flex: 1;

@@ -54,6 +54,7 @@ import type { ClientEvents } from './events';
 import { History } from './history';
 import { OutputBuffer, type OutLine } from './outputBuffer';
 import type { AlertKind } from './settings';
+import type { ScriptPanelState } from './scripts/panel';
 import { ScriptHost, type ScriptsFile, type WorkerLike } from './scripts/scripts';
 import { concatSpans, plainSpans, spansText } from './spans';
 import type { ConnState, ServerEvent, Span, WireLine } from './types';
@@ -93,6 +94,8 @@ export interface SessionState {
   replaying: boolean;
   /** Script utente accesi (id). */
   scriptAttivi: string[];
+  /** Pannelli creati dagli script (chiave `<idScript>:<idPannello>`). */
+  pannelliScript: Record<string, ScriptPanelState>;
   /** Il server nasconde l'input: si sta scrivendo la password. */
   password: boolean;
   vitals: Vitals;
@@ -147,6 +150,7 @@ export function initialState(): SessionState {
     conn: 'disconnected',
     replaying: false,
     scriptAttivi: [],
+    pannelliScript: {},
     password: false,
     vitals: emptyVitals(),
     stats: SessionStats.empty(Date.now()),
@@ -216,7 +220,13 @@ export class Session {
   onMapChanged?: (data: MapData) => void;
   private mapVersion = 0;
   /** Comandi di automatismi arrivati mentre girava una sequenza: partono dopo. */
-  private autoQueue: { label: string; raw: string }[] = [];
+  private autoQueue: { label: string; raw: string; quiet?: boolean }[] = [];
+  /**
+   * Comandi silenziosi (`nebbie.sendQuiet`) in attesa del prompt che li chiude, e se nel frattempo
+   * è arrivata una riga visibile: se no, anche quel prompt si toglie dall'output.
+   */
+  private quietAwait = 0;
+  private quietVisible = false;
   /**
    * Comandi scritti mentre gira una sequenza: partono quando finisce o si ferma (richiesta del
    * 2026-11-27). Mandati subito, il loro prompt veniva preso come risposta al passo, il passo
@@ -314,11 +324,15 @@ export class Session {
   ) {
     this.scripts = new ScriptHost({
       createWorker: (src) => this.createScriptWorker(src),
-      send: (nome, raw) => this.autoSend(`⚙ Script ${nome}`, raw),
+      send: (nome, raw, quiet) => this.autoSend(`⚙ Script ${nome}`, raw, quiet),
       echo: (nome, text) => this.system(`[Script ${nome}] ${text}`),
       error: (nome, text) => this.error(`[Script ${nome}] ${text}`),
       now: () => Date.now(),
       state: () => this.scriptState(),
+      panel: (key, panel) => {
+        if (panel) this.state.pannelliScript[key] = panel;
+        else delete this.state.pannelliScript[key];
+      },
     });
     this.scripts.onChange = () => (this.state.scriptAttivi = this.scripts.runningIds);
     // Statistiche di sessione.
@@ -633,6 +647,7 @@ export class Session {
     this.autoQueue = [];
     this.userQueue = [];
     this.autoInFlight = 0;
+    this.quietAwait = 0;
   }
 
   /**
@@ -779,11 +794,11 @@ export class Session {
   }
 
   /** Comandi di un automatismo: come una riga scritta (alias, `;`, comandi del client). */
-  private autoSend(label: string, raw: string): void {
+  private autoSend(label: string, raw: string, quiet = false): void {
     if (this.state.conn !== 'connected' || this.state.password) return;
     if (this.executor.blocking) {
       // lo stesso comando già in coda non si ripete (log reale: 11 loot uguali in coda)
-      if (!this.autoQueue.some((x) => x.raw === raw)) this.autoQueue.push({ label, raw });
+      if (!this.autoQueue.some((x) => x.raw === raw)) this.autoQueue.push({ label, raw, quiet });
       this.logAuto(`${label} (in attesa: gira una sequenza)`);
       return;
     }
@@ -794,14 +809,18 @@ export class Session {
     const expanded = this.expandAll(cmds);
     this.autoInFlight += expanded.length;
     this.autoSentAt = Date.now();
-    void this.sendLabelled(label, expanded);
+    if (quiet) {
+      if (this.quietAwait === 0) this.quietVisible = false;
+      this.quietAwait += expanded.length;
+    }
+    void this.sendLabelled(label, expanded, quiet);
   }
 
   private flushAuto(): void {
     if (this.executor.blocking) return;
     const q = this.autoQueue;
     this.autoQueue = [];
-    for (const x of q) this.autoSend(x.label, x.raw);
+    for (const x of q) this.autoSend(x.label, x.raw, x.quiet);
     this.keep.flush();
   }
 
@@ -953,6 +972,14 @@ export class Session {
       bersaglio: this.state.target,
       inCombattimento: this.fighting,
       effetti: (this.state.affetti ?? []).map((f) => f.incantesimo ?? f.lettera),
+      // Tra quelli sopra, gli effetti in scadenza (lettera minuscola nel prompt).
+      effettiInScadenza: (this.state.affetti ?? [])
+        .filter((f) => f.inScadenza)
+        .map((f) => f.incantesimo ?? f.lettera),
+      // Incantesimi attivi su di te con la fine prevista (ms, come Date.now()): da `att` e dai lanci.
+      timer: this.state.timers.map((t) => ({ nome: t.nome, fine: t.fine })),
+      // Un percorso o un cambio di set è in corso: gli script non dovrebbero mandare comandi propri.
+      inSequenza: this.state.sequence !== undefined,
     };
   }
 
@@ -1673,6 +1700,7 @@ export class Session {
             this.autoQueue = [];
             this.userQueue = [];
             this.autoInFlight = 0;
+            this.quietAwait = 0;
             if (this.nextAfterAuto) clearTimeout(this.nextAfterAuto);
             this.nextAfterAuto = null;
             this.executor.stop('connessione persa');
@@ -1703,6 +1731,12 @@ export class Session {
       if (part.kind === 'prompt') {
         this.parser.prompt();
         this.lastPrompt = this.output.push('prompt', part.spans);
+        if (this.quietAwait > 0) {
+          // risposta a un comando silenzioso: se non ha mostrato nulla, il suo prompt non serve
+          this.quietAwait--;
+          if (!this.quietVisible) this.output.remove(this.lastPrompt);
+          this.quietVisible = false;
+        }
         this.state.vitals = updateVitals(
           this.state.vitals,
           part.data,
@@ -1737,6 +1771,7 @@ export class Session {
       if (this.autoLogin?.active) this.runLogin(this.autoLogin.onText(part.text));
       else if (!this.autoLogin) this.loginHint(part.text);
       if (wire.partial && i === parts.length - 1) {
+        this.quietVisible = true;
         this.pending = { spans: part.spans, line };
       } else {
         this.completer.learn(part.text);
@@ -1748,7 +1783,7 @@ export class Session {
         this.bus.emit('line', { text: part.text, spans: part.spans });
         this.parser.line(part.text);
         this.lineInParse = null;
-        this.runTriggers(part.text, line);
+        if (!this.runTriggers(part.text, line)) this.quietVisible = true;
       }
     });
   }
@@ -1771,10 +1806,12 @@ export class Session {
   }
 
   /** Trigger dell'utente su una riga completa: colore, nascondi, comandi. */
-  private runTriggers(text: string, line: OutLine): void {
+  private runTriggers(text: string, line: OutLine): boolean {
     const r = this.automation.matchLine(text);
     if (r.colore) this.output.recolor(line, r.colore);
-    if (r.nascondi) this.output.remove(line);
+    // nascosta da un trigger o da uno script (`nebbie.hideLines`): resta nel log
+    const hidden = r.nascondi || this.scripts.hides(text);
+    if (hidden) this.output.remove(line);
     for (const t of r.spenti) {
       this.error(
         `Trigger "${t.nome || t.pattern}" spento: scattava più di 5 volte al secondo ` +
@@ -1783,6 +1820,7 @@ export class Session {
       this.onTriggerDisabled?.(t);
     }
     for (const fire of r.fires) void this.sendFromTrigger(fire);
+    return hidden;
   }
 
   /** Comandi di un trigger: passano dagli alias e sono scritti nell'output col nome del trigger. */
@@ -1804,11 +1842,13 @@ export class Session {
     await this.sendLabelled(`▶ ${label}`, this.expandAll(parseInput(raw)));
   }
 
-  private async sendLabelled(label: string, commands: string[]): Promise<void> {
+  private async sendLabelled(label: string, commands: string[], quiet = false): Promise<void> {
     if (this.state.conn !== 'connected' || this.state.password) return;
     this.pending = null;
-    const echo = this.output.push('echo', [], `${label} → ${commands.join('; ')}`);
-    this.markStand(echo, commands);
+    if (!quiet) {
+      const echo = this.output.push('echo', [], `${label} → ${commands.join('; ')}`);
+      this.markStand(echo, commands);
+    }
     for (const text of commands) {
       try {
         await this.backend.send(text);

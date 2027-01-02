@@ -10,6 +10,7 @@ import MapPanel from '../panels/MapPanel.svelte';
 import PathsPanel from '../panels/PathsPanel.svelte';
 import RelicsPanel from '../panels/RelicsPanel.svelte';
 import RoomPanel from '../panels/RoomPanel.svelte';
+import ScriptPanel from '../panels/ScriptPanel.svelte';
 import StatsPanel from '../panels/StatsPanel.svelte';
 
 /**
@@ -24,6 +25,12 @@ export interface PanelDef {
   component: Component<any>;
 }
 
+/** Nome del componente e prefisso dell'id dei pannelli creati dagli script. */
+export const SCRIPT_COMPONENT = 'script';
+export const SCRIPT_PREFIX = 'script:';
+
+export const isScriptPanel = (id: string): boolean => id.startsWith(SCRIPT_PREFIX);
+
 export const PANELS: PanelDef[] = [
   { id: 'output', title: 'Output', component: Output },
   { id: 'messaggi', title: 'Messaggi', component: ChatPanel },
@@ -35,6 +42,8 @@ export const PANELS: PanelDef[] = [
   { id: 'equipaggiamento', title: 'Equipaggiamento', component: GearPanel },
   { id: 'automatismi', title: 'Automatismi', component: AutomationsPanel },
   { id: 'reliquiario', title: 'Reliquiario', component: RelicsPanel },
+  // Un solo componente per tutti i pannelli degli script: non compare nel menu, ci sono i suoi.
+  { id: SCRIPT_COMPONENT, title: 'Script', component: ScriptPanel },
 ];
 
 export function panelDef(id: string): PanelDef | undefined {
@@ -120,15 +129,16 @@ export function defaultLayout(api: DockviewApi): void {
 }
 
 /** Riapre un pannello chiuso: accanto all'output se c'è (Messaggi sotto), altrimenti dove capita. */
-export function openPanel(api: DockviewApi, id: string): void {
-  const def = panelDef(id);
+export function openPanel(api: DockviewApi, id: string, title?: string): void {
+  const script = isScriptPanel(id);
+  const def = panelDef(script ? SCRIPT_COMPONENT : id);
   if (!def || api.getPanel(id)) return;
   const output = id !== 'output' ? api.getPanel('output') : undefined;
   const before = output && currentSizes(api);
   api.addPanel({
     id,
-    component: id,
-    title: def.title,
+    component: script ? SCRIPT_COMPONENT : id,
+    title: title ?? def.title,
     // i Messaggi sotto l'output, gli altri a destra
     ...(output
       ? {

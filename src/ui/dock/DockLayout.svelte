@@ -11,7 +11,15 @@
     saveLayouts,
     type LayoutsFile,
   } from './layouts';
-  import { defaultLayout, openPanel, panelDef, PANELS } from './panels';
+  import {
+    defaultLayout,
+    isScriptPanel,
+    openPanel,
+    panelDef,
+    PANELS,
+    SCRIPT_COMPONENT,
+    SCRIPT_PREFIX,
+  } from './panels';
   import { SveltePanel } from './sveltePanel';
   import { FitActions } from './fitHeight';
   import { currentSizes, restoreSizes } from './keepSizes';
@@ -39,7 +47,11 @@
   let host: HTMLDivElement;
   let api: DockviewApi | undefined;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
-  let ready = false;
+  let ready = $state(false);
+  /** Pannelli degli script già visti in questa sessione (si aprono da soli solo la prima volta). */
+  // Non reattivo di proposito: l'effetto che lo scrive non deve rilanciarsi da solo.
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity
+  const seenScriptPanels = new Set<string>();
 
   function refreshOpen(): void {
     openIds = api ? api.panels.map((p) => p.id) : [];
@@ -74,10 +86,11 @@
     api = createDockview(host, {
       theme: themeDark,
       createRightHeaderActionComponent: (group) => new FitActions(group, () => scheduleSave()),
-      createComponent: ({ name }) => {
+      createComponent: ({ id, name }) => {
         const def = panelDef(name);
         if (!def) throw new Error(`Pannello sconosciuto: ${name}`);
-        const props = { session, sessionState, buffer: session.output };
+        const props: Record<string, unknown> = { session, sessionState, buffer: session.output };
+        if (name === SCRIPT_COMPONENT) props.chiave = id.slice(SCRIPT_PREFIX.length);
         return new SveltePanel(def, props, (instance) => {
           if (name === 'output') onoutput?.(instance as { page(dir: 1 | -1): void } | null);
         });
@@ -118,13 +131,36 @@
     };
   });
 
+  // ----- pannelli creati dagli script -----
+
+  function scriptTitle(id: string): string | undefined {
+    return isScriptPanel(id)
+      ? sessionState.pannelliScript[id.slice(SCRIPT_PREFIX.length)]?.titolo
+      : undefined;
+  }
+
+  // Un pannello nuovo di uno script si apre da solo la prima volta (se il layout salvato non lo
+  // ha già); il titolo della scheda segue quello che dice lo script.
+  $effect(() => {
+    const panels = sessionState.pannelliScript;
+    if (!ready || !api) return;
+    for (const [key, p] of Object.entries(panels)) {
+      const id = SCRIPT_PREFIX + key;
+      const existing = api.getPanel(id);
+      if (existing) {
+        if (existing.title !== p.titolo) existing.api.setTitle(p.titolo);
+      } else if (!seenScriptPanels.has(key)) openPanel(api, id, p.titolo);
+      seenScriptPanels.add(key);
+    }
+  });
+
   // ----- comandi usati dal menu dei layout -----
 
   export function togglePanel(id: string): void {
     if (!api) return;
     const panel = api.getPanel(id);
     if (panel) panel.api.close();
-    else openPanel(api, id);
+    else openPanel(api, id, scriptTitle(id));
     refreshOpen();
   }
 
@@ -163,7 +199,10 @@
     scheduleSave();
   }
 
-  export const allPanels = PANELS.map((p) => ({ id: p.id, title: p.title }));
+  export const allPanels = PANELS.filter((p) => p.id !== SCRIPT_COMPONENT).map((p) => ({
+    id: p.id,
+    title: p.title,
+  }));
 </script>
 
 <div class="dock" bind:this={host}></div>

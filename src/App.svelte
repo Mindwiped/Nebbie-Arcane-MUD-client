@@ -495,7 +495,15 @@
       onreplay={replay}
       onstopreplay={() => session.stopReplay()}
     >
-      <LayoutMenu {dock} {layouts} {openIds} />
+      <LayoutMenu
+        {dock}
+        {layouts}
+        {openIds}
+        scriptPanels={Object.entries(sessionState.pannelliScript).map(([k, p]) => ({
+          id: `script:${k}`,
+          title: p.titolo,
+        }))}
+      />
       <button onclick={() => (automationOpen = true)}>Automazioni…</button>
       <button onclick={() => (settingsOpen = true)}>Impostazioni…</button>
     </ConnectionBar>

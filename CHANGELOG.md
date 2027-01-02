@@ -13,6 +13,36 @@
   a mano in `formati.json` hanno la precedenza. Le 24 frasi valide per più incantesimi (es. "Le
   tue dimensioni tornano normali.") sono escluse: non dicono quale è finito. Da rigenerare quando
   il server cambia i suoi messaggi.
+- Lo script `gruppo.js` considera attivo un buff su di te finché il timer c'è (la fine prevista è
+  una stima; lo toglie il messaggio di fine).
+
+### Pannelli creati dagli script (2027-01-02)
+
+- `nebbie.sendQuiet` e `nebbie.hideLines`: un controllo ripetuto (il polling di `group`) non
+  riempie più l'output. Il comando parte senza l'eco `⚙ Script … → comando` (resta in
+  Automatismi), le righe del report si nascondono e, se la risposta non ha mostrato nient'altro,
+  si toglie anche il prompt che la chiude. Un prompt con altre righe visibili resta sempre.
+- I pulsanti colorati dei pannelli degli script hanno il testo scuro (o chiaro sui colori scuri
+  `#rrggbb`), così si leggono quando sono verdi, rossi o azzurri.
+- Editor degli script: **Importa file…** crea uno script per ogni file `.js` scelto (mai al posto
+  di uno esistente, max 256 KB, solo testo).
+- Script di esempio in `esempi/script/`: `oro.js` (oro, rent e giorni che bastano) e `gruppo.js`
+  (membri con HP/MA/MV, buff per membro, azioni di cura, polling di `group` con interruttore).
+  Si incollano nell'editor degli script; i dati del personaggio stanno in cima al file.
+- `nebbie.state` ora è disponibile anche mentre lo script parte (prima in cima allo script era
+  vuoto) e ha due campi nuovi: `timer` (incantesimi attivi su di te con la fine prevista) e
+  `inSequenza` (percorso o cambio di set in corso).
+
+- Nuova API `nebbie.panel(id, { titolo })`: uno script può avere un pannello agganciabile, con
+  righe di testo, barre e pulsanti descritti con dati (nessun HTML). Serve a portare nel client
+  le finestre del profilo Mudlet (Gruppo, Azioni di classe, Oro) come script, senza cambiare il
+  codice del client per ognuna. Vedi `docs/SCRIPT.md`, "Pannelli".
+- Il contenuto viene validato dal client (colori solo dalla tavolozza o `#rrggbb`, limiti su righe,
+  celle e lunghezze). I pulsanti con `comando` mandano il comando al clic e compare nell'output;
+  quelli con `id` chiamano `onClick` dello script.
+- Il pannello si apre da solo la prima volta; si riapre da Pannelli → Degli script. Con lo script
+  fermo resta vuoto con l'avviso. Un solo componente per tutti i pannelli degli script, quindi i
+  layout salvati restano validi anche se lo script non è acceso.
 
 ## 0.3.2 (2026-12-29)
 

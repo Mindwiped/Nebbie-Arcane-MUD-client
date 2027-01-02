@@ -1,4 +1,5 @@
 import { workerSource } from './bootstrap';
+import { MAX_PANELS_PER_SCRIPT, PANEL_ID, sanitizePanel, type ScriptPanelState } from './panel';
 
 /**
  * Script utente (Fase 5): codice JavaScript dell'utente, ognuno nel suo Web Worker, con l'API
@@ -21,6 +22,32 @@ export const emptyScripts = (): ScriptsFile => ({ versione: 1, script: [] });
 
 export function newScriptId(): string {
   return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** Oltre questa dimensione un file non è uno script da importare (di solito è il file sbagliato). */
+export const MAX_IMPORT_BYTES = 256 * 1024;
+
+/**
+ * Script nuovo dal contenuto di un file `.js`. Il nome è quello del file senza estensione; se c'è
+ * già uno script con quel nome si aggiunge " (2)", " (3)"…: un'importazione non ne sostituisce mai
+ * uno esistente. Spento: parte solo se lo accendi tu.
+ */
+export function scriptFromFile(
+  fileName: string,
+  testo: string,
+  existingNames: readonly string[],
+): UserScript {
+  const base =
+    fileName
+      .replace(/^.*[\\/]/, '')
+      .replace(/\.(?:m?js|txt)$/i, '')
+      .trim() || 'Script importato';
+  const taken = new Set(existingNames.map((n) => n.toLowerCase()));
+  let nome = base;
+  for (let n = 2; taken.has(nome.toLowerCase()); n++) nome = `${base} (${n})`;
+  // senza l'eventuale BOM iniziale e con i fine riga del sistema normalizzati
+  const codice = testo.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  return { id: newScriptId(), nome, codice, attivo: false };
 }
 
 /** Lettura tollerante di script.json. */
@@ -51,17 +78,21 @@ export interface WorkerLike {
 export interface ScriptHostDeps {
   createWorker(source: string): WorkerLike;
   /** Comandi mandati da uno script (l'host li scrive nell'output col nome dello script). */
-  send(script: string, raw: string): void;
+  send(script: string, raw: string, quiet?: boolean): void;
   echo(script: string, text: string): void;
   /** Stato attuale (lo stesso dei prompt): allo script appena parte e con ogni comando tuo. */
   state?(): Record<string, unknown>;
   error(script: string, text: string): void;
+  /** Un pannello di uno script è nato, è cambiato (stato) o è stato chiuso (null). */
+  panel?(key: string, panel: ScriptPanelState | null): void;
   now(): number;
 }
 
 /** Oltre tanti comandi in così poco tempo lo script viene fermato (evita di inondare il MUD). */
 export const MAX_COMMANDS = 40;
 export const WINDOW_MS = 10_000;
+/** Modelli che uno script può tenere in `hideLines`. */
+const MAX_HIDE = 20;
 
 interface Running {
   script: UserScript;
@@ -69,10 +100,24 @@ interface Running {
   /** Ora dei comandi recenti (limite). */
   sent: number[];
   commands: string[];
+  /** Righe da nascondere dall'output (`nebbie.hideLines`). */
+  hide: RegExp[];
+}
+
+interface KnownPanel {
+  scriptId: string;
+  panelId: string;
+  state: ScriptPanelState;
+  /** Ultimo contenuto inviato (per non ridisegnare se non cambia). */
+  json: string;
 }
 
 export class ScriptHost {
   private running = new Map<string, Running>();
+  /** Pannelli degli script: chiave `<idScript>:<idPannello>`. */
+  private panels = new Map<string, KnownPanel>();
+  /** Problemi dei pannelli già segnalati (una volta sola per script). */
+  private reported = new Set<string>();
   onChange?: () => void;
 
   constructor(private readonly deps: ScriptHostDeps) {}
@@ -94,12 +139,12 @@ export class ScriptHost {
     this.stop(script.id, false);
     let worker: WorkerLike;
     try {
-      worker = this.deps.createWorker(workerSource(script.codice));
+      worker = this.deps.createWorker(workerSource(script.codice, this.deps.state?.()));
     } catch (e) {
       this.deps.error(script.nome, `non parte: ${e instanceof Error ? e.message : String(e)}`);
       return;
     }
-    const r: Running = { script, worker, sent: [], commands: [] };
+    const r: Running = { script, worker, sent: [], commands: [], hide: [] };
     worker.onmessage = (ev) => this.message(r, ev.data as Record<string, unknown>);
     worker.onerror = (ev) => this.deps.error(script.nome, ev.message ?? 'errore');
     this.running.set(script.id, r);
@@ -112,12 +157,98 @@ export class ScriptHost {
     if (!r) return;
     r.worker.terminate();
     this.running.delete(id);
+    this.deactivatePanels(id);
     if (notify) this.deps.echo(r.script.nome, 'fermato.');
     this.onChange?.();
   }
 
   stopAll(): void {
     for (const id of [...this.running.keys()]) this.stop(id, false);
+  }
+
+  /**
+   * Clic su un pulsante di un pannello. Con `comando` lo manda l'host (compare nell'output col
+   * nome dello script); con `id` lo gestisce `onClick` dello script. Vale solo se lo script è acceso.
+   */
+  panelClick(key: string, click: { comando?: string; id?: string }): void {
+    const p = this.panels.get(key);
+    const r = p && this.running.get(p.scriptId);
+    if (!p || !r) return;
+    if (click.comando) this.deps.send(r.script.nome, click.comando);
+    else if (click.id !== undefined) {
+      r.worker.postMessage({ t: 'panelClick', panel: p.panelId, id: click.id });
+    }
+  }
+
+  /** Lo script si è fermato: i suoi pannelli restano, ma vuoti e segnati come fermi. */
+  private deactivatePanels(scriptId: string): void {
+    for (const [key, p] of this.panels) {
+      if (p.scriptId !== scriptId) continue;
+      p.state = { ...p.state, righe: [], attivo: false };
+      p.json = '';
+      this.deps.panel?.(key, p.state);
+    }
+  }
+
+  private panelMessage(r: Running, m: Record<string, unknown>): void {
+    const nome = r.script.nome;
+    const panelId = String(m.id ?? '');
+    if (!PANEL_ID.test(panelId)) {
+      this.deps.error(nome, `pannello "${panelId.slice(0, 20)}": id non valido.`);
+      return;
+    }
+    const key = `${r.script.id}:${panelId}`;
+    if (m.t === 'panelClose') {
+      if (this.panels.delete(key)) this.deps.panel?.(key, null);
+      return;
+    }
+    const mine = [...this.panels.values()].filter((p) => p.scriptId === r.script.id).length;
+    if (!this.panels.has(key) && mine >= MAX_PANELS_PER_SCRIPT) {
+      this.deps.error(nome, `più di ${MAX_PANELS_PER_SCRIPT} pannelli: "${panelId}" ignorato.`);
+      return;
+    }
+    const { righe, errori } = sanitizePanel(m.righe);
+    for (const e of errori) {
+      const once = `${key}|${e}`;
+      if (this.reported.has(once)) continue;
+      this.reported.add(once);
+      this.deps.error(nome, `pannello "${panelId}": ${e}.`);
+    }
+    const titolo = String(m.titolo ?? panelId).slice(0, 40) || panelId;
+    const json = JSON.stringify([titolo, righe]);
+    const known = this.panels.get(key);
+    if (known && known.json === json && known.state.attivo) return;
+    const state: ScriptPanelState = { titolo, righe, attivo: true, script: nome };
+    this.panels.set(key, { scriptId: r.script.id, panelId, state, json });
+    this.deps.panel?.(key, state);
+  }
+
+  /** Una riga del MUD che uno script acceso ha chiesto di nascondere. */
+  hides(text: string): boolean {
+    for (const r of this.running.values()) if (r.hide.some((re) => re.test(text))) return true;
+    return false;
+  }
+
+  private setHide(r: Running, raw: unknown): void {
+    const list = Array.isArray(raw) ? raw : [];
+    if (list.length > MAX_HIDE) {
+      this.deps.error(
+        r.script.nome,
+        `hideLines: più di ${MAX_HIDE} modelli, gli altri sono ignorati.`,
+      );
+    }
+    r.hide = [];
+    for (const p of list.slice(0, MAX_HIDE)) {
+      const source = typeof p?.source === 'string' ? p.source.slice(0, 300) : '';
+      if (!source) continue;
+      try {
+        r.hide.push(
+          new RegExp(source, typeof p.flags === 'string' ? p.flags.replace(/[^imsu]/g, '') : ''),
+        );
+      } catch {
+        this.deps.error(r.script.nome, `hideLines: espressione non valida: ${source.slice(0, 40)}`);
+      }
+    }
   }
 
   /** Una riga completa del MUD. */
@@ -164,8 +295,9 @@ export class ScriptHost {
         this.stop(r.script.id, false);
         return;
       }
-      this.deps.send(nome, m.cmds.map(String).join(';'));
-    } else if (m.t === 'echo') this.deps.echo(nome, String(m.text));
+      this.deps.send(nome, m.cmds.map(String).join(';'), m.quiet === true);
+    } else if (m.t === 'hide') this.setHide(r, m.patterns);
+    else if (m.t === 'echo') this.deps.echo(nome, String(m.text));
     else if (m.t === 'error') this.deps.error(nome, String(m.text));
     else if (m.t === 'commands' && Array.isArray(m.words)) {
       // Un comando appartiene a un solo script acceso: due che rispondono alla stessa parola
@@ -181,6 +313,7 @@ export class ScriptHost {
         else words.push(w);
       }
       r.commands = words;
-    } else if (m.t === 'ready') this.deps.echo(nome, 'avviato.');
+    } else if (m.t === 'panel' || m.t === 'panelClose') this.panelMessage(r, m);
+    else if (m.t === 'ready') this.deps.echo(nome, 'avviato.');
   }
 }

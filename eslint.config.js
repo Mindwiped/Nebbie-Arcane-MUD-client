@@ -25,6 +25,11 @@ export default ts.config(
     },
   },
   {
+    // Script di esempio per l'editor degli script: vedono l'oggetto globale `nebbie`.
+    files: ['esempi/script/*.js'],
+    languageOptions: { globals: { nebbie: 'readonly' } },
+  },
+  {
     files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: {
       parserOptions: {

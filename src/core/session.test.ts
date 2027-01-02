@@ -10,6 +10,7 @@ import {
   type AutoConfig,
 } from '../nebbie/keep/autoConfig';
 import { presetRules } from './rules/rules';
+import { FakeWorker } from './scripts/fakeWorker';
 import { initialState, Session } from './session';
 import { spansText } from './spans';
 import type { ServerEvent, WireLine } from './types';
@@ -1075,14 +1076,94 @@ describe('Reliquiario nella sessione (2026-11-17)', () => {
       slot: 'sul dito destro',
       stats: { HIT: 29 },
     });
-    expect(db.pg.Rigel.eq).toEqual([
-      { slot: 'sul dito destro', nome: 'Il sigillo delle ombre' },
-    ]);
+    expect(db.pg.Rigel.eq).toEqual([{ slot: 'sul dito destro', nome: 'Il sigillo delle ombre' }]);
     expect(t.session.state.relics.oggetti).toBe(1);
     expect(asked).toEqual([{ chiave: 'sigillo ombre', nome: 'Il sigillo delle ombre' }]);
     expect(t.shown().some((l) => l.includes('[Reliquiario] nuovo: Il sigillo delle ombre'))).toBe(
       true,
     );
+  });
+});
+
+describe('Session: sendQuiet e hideLines degli script (polling di group)', () => {
+  const PROMPT = 'Rigel H481 M493 V247 X-28602993 [T] */*>>';
+  async function conScript(codice: string) {
+    const t = await connected();
+    t.session.createScriptWorker = (src) => new FakeWorker(src);
+    t.session.setScripts({
+      versione: 1,
+      script: [{ id: 's1', nome: 'gruppo', codice, attivo: true }],
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    // l'avviso "avviato." dello script non interessa ai test
+    return { ...t, shown: () => t.shown().filter((x) => !x.includes('avviato.')) };
+  }
+  const risposta = (t: Awaited<ReturnType<typeof conScript>>, righe: string[]) =>
+    t.emit({ type: 'lines', lines: [...righe, PROMPT].map((x) => t.line(x)) });
+
+  it('sendQuiet manda il comando senza scrivere l eco; resta nel pannello Automatismi', async () => {
+    const t = await conScript(`nebbie.sendQuiet('group');`);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.sent).toEqual(['group']);
+    expect(t.shown().some((x) => x.startsWith('echo:'))).toBe(false);
+    expect(t.session.state.auto.azioni.map((a) => a.testo)).toEqual(['⚙ Script gruppo → group']);
+  });
+
+  it('send normale continua a scrivere l eco', async () => {
+    const t = await conScript(`nebbie.send('group');`);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.shown().some((x) => x.includes('⚙ Script gruppo → group'))).toBe(true);
+  });
+
+  it('con le righe nascoste, il report e il prompt che lo chiude spariscono dall output', async () => {
+    const t = await conScript(
+      `nebbie.hideLines([/^Your group/, /HP:\\s*\\d+%/]); nebbie.sendQuiet('group');`,
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    risposta(t, [
+      'Your group consists of:',
+      '    Rigel           (Head of group) HP:100% MANA:100% MV:100%',
+    ]);
+    expect(t.shown()).toEqual(['system:Collegato.']);
+    // lo stato si aggiorna lo stesso: il prompt è stato letto
+    expect(t.session.state.promptName).toBe('Rigel');
+  });
+
+  it('se nel frattempo arriva una riga visibile, il prompt resta', async () => {
+    const t = await conScript(`nebbie.hideLines([/^Your group/]); nebbie.sendQuiet('group');`);
+    await new Promise((r) => setTimeout(r, 0));
+    risposta(t, ['Your group consists of:', 'Il goblin ti colpisce forte.']);
+    expect(t.shown()).toEqual([
+      'system:Collegato.',
+      'mud:Il goblin ti colpisce forte.',
+      `prompt:${PROMPT}`,
+    ]);
+  });
+
+  it('un prompt senza comandi silenziosi in attesa non si tocca mai', async () => {
+    const t = await conScript(`nebbie.hideLines([/^Your group/]);`);
+    await new Promise((r) => setTimeout(r, 0));
+    risposta(t, ['Your group consists of:']);
+    expect(t.shown()).toEqual(['system:Collegato.', `prompt:${PROMPT}`]);
+  });
+
+  it('hideLines([]) e lo script fermo tornano a mostrare le righe', async () => {
+    const t = await conScript(
+      `nebbie.hideLines(['segreto']); nebbie.command('via', () => nebbie.hideLines([]));`,
+    );
+    await new Promise((r) => setTimeout(r, 0));
+    t.emit({ type: 'lines', lines: [t.line('un segreto qui')] });
+    expect(t.shown()).toEqual(['system:Collegato.']);
+    t.session.scripts.stop('s1');
+    t.emit({ type: 'lines', lines: [t.line('un segreto qui')] });
+    expect(t.shown().at(-1)).toBe('mud:un segreto qui');
+  });
+
+  it('un testo semplice in hideLines vale alla lettera (niente regex)', async () => {
+    const t = await conScript(`nebbie.hideLines(['a.c (x)']);`);
+    await new Promise((r) => setTimeout(r, 0));
+    t.emit({ type: 'lines', lines: [t.line('abc'), t.line('a.c (x) sì')] });
+    expect(t.shown()).toEqual(['system:Collegato.', 'mud:abc']);
   });
 });
 

@@ -1,54 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import {
-  MAX_COMMANDS,
-  ScriptHost,
-  parseScripts,
-  type UserScript,
-  type WorkerLike,
-} from './scripts';
-
-/**
- * Worker finto: esegue davvero il sorgente del worker (API `nebbie` + codice dell'utente) in
- * questo processo, con i messaggi asincroni come in un Worker vero.
- */
-class FakeWorker implements WorkerLike {
-  onmessage: ((ev: { data: unknown }) => void) | null = null;
-  onerror: ((ev: { message?: string }) => void) | null = null;
-  dead = false;
-  private inner: { onmessage?: (ev: { data: unknown }) => void; postMessage: (m: unknown) => void };
-
-  constructor(source: string) {
-    this.inner = {
-      postMessage: (m) =>
-        queueMicrotask(() => {
-          if (!this.dead) this.onmessage?.({ data: m });
-        }),
-    };
-    new Function('self', source)(this.inner);
-  }
-
-  postMessage(m: unknown): void {
-    queueMicrotask(() => {
-      if (!this.dead) this.inner.onmessage?.({ data: m });
-    });
-  }
-
-  terminate(): void {
-    this.dead = true;
-  }
-}
+import { MAX_COMMANDS, ScriptHost, parseScripts, scriptFromFile, type UserScript } from './scripts';
+import { FakeWorker } from './fakeWorker';
+import type { ScriptPanelState } from './panel';
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 function setup() {
   const sent: string[] = [];
   const out: string[] = [];
+  const panels = new Map<string, ScriptPanelState>();
   let now = 0;
   const host = new ScriptHost({
     createWorker: (src) => new FakeWorker(src),
     send: (nome, raw) => sent.push(`${nome}: ${raw}`),
     echo: (nome, t) => out.push(`${nome}: ${t}`),
     error: (nome, t) => out.push(`ERRORE ${nome}: ${t}`),
+    panel: (key, p) => (p ? panels.set(key, p) : panels.delete(key)),
     now: () => now,
     state: () => ({ nome: 'Rigel', hp: 500 }),
   });
@@ -58,7 +25,7 @@ function setup() {
     codice,
     attivo: true,
   });
-  return { host, sent, out, script, advance: (ms: number) => (now += ms) };
+  return { host, sent, out, panels, script, advance: (ms: number) => (now += ms) };
 }
 
 describe('script utente', () => {
@@ -161,6 +128,13 @@ describe('script utente', () => {
     expect(out.some((o) => o.includes('il comando "cura" è già dello script "a"'))).toBe(true);
   });
 
+  it('lo stato è già disponibile mentre il codice dello script gira la prima volta', async () => {
+    const { host, out, script } = setup();
+    host.start(script(`nebbie.echo('nome=' + nebbie.state.nome + ' hp=' + nebbie.state.hp);`));
+    await flush();
+    expect(out).toContain('prova: nome=Rigel hp=500');
+  });
+
   it('lo stato c è già all avvio e con ogni comando, anche senza prompt (bug: undefined)', async () => {
     const { host, sent, script } = setup();
     host.start(
@@ -172,5 +146,119 @@ describe('script utente', () => {
     host.command('cura', '');
     await flush();
     expect(sent).toEqual(['prova: cast x Rigel']);
+  });
+
+  describe('pannelli', () => {
+    it('set crea il pannello con contenuto validato; onClick riceve l id del pulsante', async () => {
+      const { host, sent, panels, script } = setup();
+      host.start(
+        script(`
+          const p = nebbie.panel('gruppo', { titolo: 'Gruppo' });
+          p.onClick((id) => nebbie.send('cast ' + id));
+          p.set([['Rigel', { barra: 50 }, { pulsante: 'HEAL', id: 'he' }]]);
+        `),
+      );
+      await flush();
+      const st = panels.get('prova:gruppo');
+      expect(st).toMatchObject({ titolo: 'Gruppo', attivo: true, script: 'prova' });
+      expect(st?.righe[0].celle.map((c) => c.tipo)).toEqual(['testo', 'barra', 'pulsante']);
+      host.panelClick('prova:gruppo', { id: 'he' });
+      await flush();
+      expect(sent).toEqual(['prova: cast he']);
+    });
+
+    it('il clic con comando lo manda l host, con il nome dello script nell eco', async () => {
+      const { host, sent, script } = setup();
+      host.start(script(`nebbie.panel('a').set([[{ pulsante: 'X', comando: "cast 'armor'" }]]);`));
+      await flush();
+      host.panelClick('prova:a', { comando: "cast 'armor'" });
+      expect(sent).toEqual(["prova: cast 'armor'"]);
+    });
+
+    it('aggiornare con lo stesso contenuto non ridisegna', async () => {
+      let n = 0;
+      const host = new ScriptHost({
+        createWorker: (src) => new FakeWorker(src),
+        send: () => {},
+        echo: () => {},
+        error: () => {},
+        panel: () => n++,
+        now: () => 0,
+      });
+      host.start({
+        id: 'p',
+        nome: 'p',
+        attivo: true,
+        codice: `const p = nebbie.panel('a'); p.set(['x']); p.set(['x']); p.set(['y']);`,
+      });
+      await flush();
+      expect(n).toBe(2);
+    });
+
+    it('se lo script si ferma il pannello resta, vuoto e segnato fermo; il clic non fa nulla', async () => {
+      const { host, sent, panels, script } = setup();
+      host.start(script(`nebbie.panel('a').set(['x', [{ pulsante: 'X', comando: 'look' }]]);`));
+      await flush();
+      host.stop('prova');
+      expect(panels.get('prova:a')).toMatchObject({ attivo: false, righe: [] });
+      host.panelClick('prova:a', { comando: 'look' });
+      expect(sent).toEqual([]);
+    });
+
+    it('close toglie il pannello; id non valido o troppi pannelli sono errori', async () => {
+      const { host, out, panels, script } = setup();
+      host.start(
+        script(`
+          nebbie.panel('a').set(['x']);
+          nebbie.panel('a').close();
+          for (let i = 0; i < 10; i++) nebbie.panel('p' + i).set(['x']);
+        `),
+      );
+      await flush();
+      expect(panels.has('prova:a')).toBe(false);
+      expect(panels.size).toBe(8);
+      expect(out.some((o) => o.includes('più di 8 pannelli'))).toBe(true);
+      host.start(script(`nebbie.panel('no no');`, 'b'));
+      await flush();
+      expect(out.some((o) => o.startsWith('ERRORE b:'))).toBe(true);
+    });
+
+    it('dati non semplici (funzioni) danno un errore dello script, non un crash', async () => {
+      const { host, out, script } = setup();
+      host.start(script(`nebbie.panel('a').set([{ testo: 'x', f: () => 1, g: 1n }]);`));
+      await flush();
+      expect(out.some((o) => o.startsWith('ERRORE prova:'))).toBe(true);
+    });
+
+    it('i problemi di contenuto si segnalano una volta sola', async () => {
+      const { host, out, script } = setup();
+      host.start(
+        script(`
+          const p = nebbie.panel('a');
+          p.set([{ barra: 'x' }]); p.set([{ barra: 'x' }, 'y']);
+        `),
+      );
+      await flush();
+      expect(out.filter((o) => o.includes('una barra ha bisogno'))).toHaveLength(1);
+    });
+  });
+});
+
+describe('scriptFromFile (Importa file)', () => {
+  it('nome dal file senza estensione, spento, senza BOM e con \\n', () => {
+    const s = scriptFromFile('/home/mauro/oro.js', '\uFEFFa\r\nb\rc', []);
+    expect(s).toMatchObject({ nome: 'oro', codice: 'a\nb\nc', attivo: false });
+    expect(s.id).toBeTruthy();
+    expect(scriptFromFile('C:\\x\\gruppo.MJS', '', []).nome).toBe('gruppo');
+    expect(scriptFromFile('note.txt', '', []).nome).toBe('note');
+  });
+
+  it('non sostituisce uno script esistente: aggiunge (2), (3)…', () => {
+    expect(scriptFromFile('oro.js', '', ['Oro']).nome).toBe('oro (2)');
+    expect(scriptFromFile('oro.js', '', ['oro', 'oro (2)']).nome).toBe('oro (3)');
+  });
+
+  it('un file senza nome utile prende un nome di ripiego', () => {
+    expect(scriptFromFile('.js', '', []).nome).toBe('Script importato');
   });
 });

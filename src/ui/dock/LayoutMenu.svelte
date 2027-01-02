@@ -15,7 +15,14 @@
     dock,
     layouts,
     openIds,
-  }: { dock: DockCommands | undefined; layouts: LayoutsFile; openIds: string[] } = $props();
+    scriptPanels = [],
+  }: {
+    dock: DockCommands | undefined;
+    layouts: LayoutsFile;
+    openIds: string[];
+    /** Pannelli creati dagli script: id del dock e titolo. */
+    scriptPanels?: { id: string; title: string }[];
+  } = $props();
 
   let open = $state(false);
   let newName = $state('');
@@ -49,6 +56,19 @@
           {p.title}
         </label>
       {/each}
+      {#if scriptPanels.length}
+        <h4>Degli script</h4>
+        {#each scriptPanels as p (p.id)}
+          <label>
+            <input
+              type="checkbox"
+              checked={openIds.includes(p.id)}
+              onchange={() => dock?.togglePanel(p.id)}
+            />
+            {p.title}
+          </label>
+        {/each}
+      {/if}
 
       <h4>Layout</h4>
       {#each names as n (n)}
