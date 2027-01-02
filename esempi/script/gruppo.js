@@ -5,8 +5,8 @@
 //   solo ogni POLLING secondi: è l'unico invio automatico, e il pulsante è sempre visibile.
 // - I buff degli altri si sanno solo dai messaggi del MUD: "viene avvolto da un alone di luce
 //   Divina", "L'aura bianca … si spegne", il `look`… Verde = attivo, giallo = sta per finire
-//   (solo sanctuary), rosso = appena scaduto, grigio = non lo so. SYNC manda `look <nome>` a
-//   tutti: il look dice solo i buff attivi, quindi chi non ce li ha resta "non lo so".
+//   (solo sanctuary), rosso = appena scaduto, grigio = non lo so. SYNC manda `att` (per te) e
+//   `look <nome>` agli altri: il look dice solo i buff attivi, quindi chi non ce li ha resta "non lo so".
 // - I buff su di te vengono dal prompt (lettere come [ST]) e dai timer del client (att e lanci),
 //   non dai messaggi.
 // - Clic su un buff = lancia quell'incantesimo su quel membro; le azioni (M.HEAL, HEAL…) lo
@@ -213,6 +213,7 @@ function disegna() {
   }
   for (const m of visibili) {
     const [principale, azioni] = riga(m);
+    if (righe.length > 1) righe.push([]); // riga vuota: un po' di spazio tra un membro e l'altro
     righe.push(principale, azioni);
   }
   pannello.set(righe);
@@ -313,8 +314,9 @@ pannello.onClick((id) => {
     disegna();
   } else if (id === 'sync') {
     buff = {};
+    // `att` legge i tuoi effetti (riempie i timer), i `look` quelli degli altri
     const altri = membri.filter((m) => !sono(m.nome) && !m.seguace);
-    if (altri.length) nebbie.send(altri.map((m) => `look ${m.nome}`));
+    nebbie.send(['att', ...altri.map((m) => `look ${m.nome}`)]);
     disegna();
   }
 });

@@ -276,7 +276,7 @@ describe('esempio gruppo.js', () => {
     expect(bottone(multi.celle('gruppo'), 'HEAL', 0)?.attivo).toBe(true);
   });
 
-  it('SYNC azzera i buff e manda look agli altri (non a te né ai seguaci)', async () => {
+  it('SYNC azzera i buff, manda att per te e look agli altri (non ai seguaci)', async () => {
     const { host, sent, celle } = avvia('gruppo', { nome: 'Rigel' });
     await flush();
     gruppo(host);
@@ -284,7 +284,7 @@ describe('esempio gruppo.js', () => {
     await flush();
     host.panelClick('gruppo:gruppo', { id: 'sync' });
     await flush();
-    expect(sent).toEqual(['look Taita']);
+    expect(sent).toEqual(['att;look Taita']);
     expect(bottone(celle('gruppo'), 'SANK', 0)?.colore).toBeUndefined();
   });
 

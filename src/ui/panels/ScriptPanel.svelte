@@ -84,6 +84,10 @@
     gap: 4px 6px;
     margin-bottom: 3px;
   }
+  /* riga vuota di uno script: serve da spaziatura */
+  .row:empty {
+    min-height: 6px;
+  }
   .t.forte {
     font-weight: 600;
   }
