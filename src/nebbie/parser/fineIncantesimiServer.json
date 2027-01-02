@@ -1,0 +1,754 @@
+{
+  "_nota": "Generato da tools/genera-fine-incantesimi.mjs dal sorgente del server (constants.cpp, autoenums.cpp). Non modificare a mano: rigenerare quando il server cambia. Frasi senza codici colore; `avviso` = sta per finire.",
+  "fine": [
+    {
+      "testo": "La tua armatura magica si dissolve.",
+      "incantesimo": "armor"
+    },
+    {
+      "testo": "Senti svanire la benedizione Divina.",
+      "incantesimo": "bless"
+    },
+    {
+      "testo": "Senti svanire la tua cecita'.",
+      "incantesimo": "blindness"
+    },
+    {
+      "testo": "Controlli di nuovo le tue azioni.",
+      "incantesimo": "charm person"
+    },
+    {
+      "testo": "Ti senti piu' forte adesso.",
+      "incantesimo": "chill touch"
+    },
+    {
+      "testo": "Ti senti molto meglio.",
+      "incantesimo": "curse"
+    },
+    {
+      "testo": "Senti svanire la tua percezione del Male.",
+      "incantesimo": "detect evil"
+    },
+    {
+      "testo": "Non riesci piu' a vedere l'invisibile.",
+      "incantesimo": "detect invisibility"
+    },
+    {
+      "testo": "Non riesci piu' a sentire la presenza della magia.",
+      "incantesimo": "detect magic"
+    },
+    {
+      "testo": "Non riesci piu' a sentire la presenza dei veleni.",
+      "incantesimo": "detect poison"
+    },
+    {
+      "testo": "Torni visibile.",
+      "incantesimo": "invisibility"
+    },
+    {
+      "testo": "Il veleno non scorre piu' nelle tue vene.",
+      "incantesimo": "poison"
+    },
+    {
+      "testo": "Senti svanire la protezione dal Male.",
+      "incantesimo": "protection from evil"
+    },
+    {
+      "testo": "L'aura bianca che ti circondava svanisce.",
+      "incantesimo": "sanctuary"
+    },
+    {
+      "testo": "Non ti senti piu' cosi' forte.",
+      "incantesimo": "strength"
+    },
+    {
+      "testo": "La tua percezione delle forme di vita nascoste si affievolisce.",
+      "incantesimo": "sense life"
+    },
+    {
+      "testo": "Smetti di muoverti silenziosamente.",
+      "incantesimo": "sneak"
+    },
+    {
+      "testo": "Perdi l'orientamento non appena la tua capacita' di vedere al buio scompare.",
+      "incantesimo": "infravision"
+    },
+    {
+      "testo": "Senti ritornare le tue forze...",
+      "incantesimo": "weakness"
+    },
+    {
+      "testo": "Lentamente ricominci a muoverti.",
+      "incantesimo": "paralyze"
+    },
+    {
+      "testo": "La tua capacita' di respirare sott'acqua svanisce.",
+      "incantesimo": "water breath"
+    },
+    {
+      "testo": "Torni dolcemente a terra, la tua capacita' di volare svanisce.",
+      "incantesimo": "fly"
+    },
+    {
+      "testo": "Il tuo scudo magico si dissolve.",
+      "incantesimo": "shield"
+    },
+    {
+      "testo": "Lo scudo di fuoco che ti proteggeva si dissolve.",
+      "incantesimo": "fireshield"
+    },
+    {
+      "testo": "L'incantesimo che ti legava a qualcuno si dissolve.",
+      "incantesimo": "charm monster"
+    },
+    {
+      "testo": "La tua pelle torna normale.",
+      "incantesimo": "stone skin"
+    },
+    {
+      "testo": "La tua visione torna normale.",
+      "incantesimo": "true sight"
+    },
+    {
+      "testo": "L'alone rosa luminoso intorno a te sparisce.",
+      "incantesimo": "faerie fire"
+    },
+    {
+      "testo": "Ritorni alla tua forma originale.",
+      "incantesimo": "polymorph self"
+    },
+    {
+      "testo": "Ti senti piu' pesante, la tua capacita' di volare ti sta abbandonando.",
+      "incantesimo": "group fly"
+    },
+    {
+      "testo": "Finalmente ti liberi dalle ragnatele.",
+      "incantesimo": "web"
+    },
+    {
+      "testo": "Perdi la tua abilita' di seguire le tracce.",
+      "incantesimo": "minor track"
+    },
+    {
+      "testo": "La tua capacita' di seguire la tracce scompare.",
+      "incantesimo": "major track"
+    },
+    {
+      "testo": "Puoi nuovamente evocare famigli.",
+      "incantesimo": "find familiar"
+    },
+    {
+      "testo": "Perdi l'aiuto Divino.",
+      "incantesimo": "aid"
+    },
+    {
+      "testo": "Ti senti piu' intelligente.",
+      "incantesimo": "feeblemind"
+    },
+    {
+      "testo": "Ti senti meglio, la terribile sensazione che avevi prima e' passata.",
+      "incantesimo": "creeping death"
+    },
+    {
+      "testo": "L'incantesimo che ti legava a qualcuno svanisce.",
+      "incantesimo": "charm vegetable"
+    },
+    {
+      "testo": "Non ti senti piu' in contatto con gli alberi come prima.",
+      "incantesimo": "tree travel"
+    },
+    {
+      "testo": "Senti svanire la capacita' di muoverti con meno fatica.",
+      "incantesimo": "travelling"
+    },
+    {
+      "testo": "Ti senti meno in contatto con gli animali.",
+      "incantesimo": "animal friendship"
+    },
+    {
+      "testo": "Torni visibile... almeno per gli animali.",
+      "incantesimo": "invis to animals"
+    },
+    {
+      "testo": "La tua resistenza al veleno scompare.",
+      "incantesimo": "slow poison"
+    },
+    {
+      "testo": "Sei libero di muoverti.",
+      "incantesimo": "entangle"
+    },
+    {
+      "testo": "La tua pelle perde la consistenza della corteccia.",
+      "incantesimo": "barkskin"
+    },
+    {
+      "testo": "Il tuo equipaggiamento finalmente si raffredda!",
+      "incantesimo": "heat stuff"
+    },
+    {
+      "testo": "Non riesci piu' a vedere le trappole.",
+      "incantesimo": "find traps"
+    },
+    {
+      "testo": "Senti i tuoi movimenti rallentare!",
+      "incantesimo": "haste"
+    },
+    {
+      "testo": "Senti che i tuoi movimenti riacquistano la loro velocita'!",
+      "incantesimo": "slowness"
+    },
+    {
+      "testo": "Puoi evocare nuovamente demoni di sabbia.",
+      "incantesimo": "dust devil"
+    },
+    {
+      "testo": "Puoi parlare di nuovo.",
+      "incantesimo": "silence"
+    },
+    {
+      "testo": "Perdi l'affinita' con i draghi.",
+      "incantesimo": "dragon ride"
+    },
+    {
+      "testo": "La tua mente ed il tuo corpo perdono la loro sincronia.",
+      "incantesimo": "mantra"
+    },
+    {
+      "testo": "Puoi medicarti di nuovo.",
+      "incantesimo": "first aid"
+    },
+    {
+      "testo": "Senti le tue mani vibrare...",
+      "incantesimo": "quivering palm"
+    },
+    {
+      "testo": "Puoi spiare di nuovo.",
+      "incantesimo": "spy"
+    },
+    {
+      "testo": "Puoi nuotare di nuovo.",
+      "incantesimo": "swim"
+    },
+    {
+      "testo": "Puoi mascherarti nuovamente.",
+      "incantesimo": "disguise"
+    },
+    {
+      "testo": "La tua immagine illusoria svanisce.",
+      "incantesimo": "mirror images"
+    },
+    {
+      "testo": "Puoi origliare di nuovo.",
+      "incantesimo": "tspy"
+    },
+    {
+      "testo": "Ti senti in colpa sapendo che non hai piu' pregato.",
+      "incantesimo": "pray"
+    },
+    {
+      "testo": "Smetti di memorizzare e meditare.",
+      "incantesimo": "memorizing"
+    },
+    {
+      "testo": "Il globo di oscurita' intorno a te si dissolve.",
+      "incantesimo": "darkness"
+    },
+    {
+      "testo": "II globo protettivo attorno al tuo corpo si dissolve.",
+      "incantesimo": "minor invulnerability"
+    },
+    {
+      "testo": "Il globo protettivo attorno al tuo corpo brilla e si dissolve improvvisamente",
+      "incantesimo": "major invulnerability"
+    },
+    {
+      "testo": "Ti senti meno protetto dal tocco dei Non-Morti.",
+      "incantesimo": "protection from drain"
+    },
+    {
+      "testo": "Ti senti meno protetto dal soffio dei draghi.",
+      "incantesimo": "protection from breath"
+    },
+    {
+      "testo": "Lo scudo anti-magia intorno a te tremola e scompare.",
+      "incantesimo": "anti magic shell"
+    },
+    {
+      "testo": "Il tuo cervello si sta lentamente riprendendo...",
+      "incantesimo": "psionic blast"
+    },
+    {
+      "testo": "Senti di aver meditato abbastanza.",
+      "incantesimo": "meditate"
+    },
+    {
+      "testo": "La furia scompare lasciando il posto ad un senso di calma.",
+      "incantesimo": "adrenalize"
+    },
+    {
+      "testo": "Puoi invocare i tuoi Dei di nuovo.",
+      "incantesimo": "blessing"
+    },
+    {
+      "testo": "Puoi curarti di nuovo.",
+      "incantesimo": "lay on hands"
+    },
+    {
+      "testo": "Lo scudo creato dalla tua mente tremola e svanisce.",
+      "incantesimo": "psi shield"
+    },
+    {
+      "testo": "Smetti di ascoltare i pensieri degli altri.",
+      "incantesimo": "esp"
+    },
+    {
+      "testo": "Senti che la tua capacita' di comprende gli altri linguaggi svanisce.",
+      "incantesimo": "comprehend languages"
+    },
+    {
+      "testo": "La tua protezione dal fuoco svanisce.",
+      "incantesimo": "protection from fire"
+    },
+    {
+      "testo": "La tua protezione dal freddo svanisce.",
+      "incantesimo": "protection from cold"
+    },
+    {
+      "testo": "La tua protezione dall'energia svanisce.",
+      "incantesimo": "protection from energy"
+    },
+    {
+      "testo": "La tua protezione dall'elettricita' svanisce.",
+      "incantesimo": "protection from electricity"
+    },
+    {
+      "testo": "La tua protezione dal soffio infuocato dei draghi si dissolve.",
+      "incantesimo": "protection fire breath"
+    },
+    {
+      "testo": "La tua protezione dal soffio gelido dei draghi si dissolve.",
+      "incantesimo": "protection frost breath"
+    },
+    {
+      "testo": "La tua protezione dal soffio elettrico dei draghi si dissolve.",
+      "incantesimo": "protection electric breath"
+    },
+    {
+      "testo": "La tua protezione dal soffio acido dei draghi si dissolve.",
+      "incantesimo": "protection acid breath"
+    },
+    {
+      "testo": "La tua protezione dal soffio gassoso dei draghi si dissolve.",
+      "incantesimo": "protection gas breath"
+    },
+    {
+      "testo": "Il tuo occhio magico scompare con un sonoro *POP*!",
+      "incantesimo": "wizardeye"
+    },
+    {
+      "testo": "Non riesci piu' a concentrare la tua mente sui luoghi che ti circondano.",
+      "incantesimo": "clairvoyance"
+    },
+    {
+      "testo": "Non riesci piu' a percepire i pericoli vicini.",
+      "incantesimo": "psionic danger sense"
+    },
+    {
+      "testo": "Fluttui gentilmente a terra mentre il tuo potere di levitazione si esaurisce.",
+      "incantesimo": "levitation"
+    },
+    {
+      "testo": "Senti che la forza fisica generata dalla tua mente ti abbandona.",
+      "incantesimo": "psionic strength"
+    },
+    {
+      "testo": "Inizi ad avere fame e sete!",
+      "incantesimo": "mind over body"
+    },
+    {
+      "testo": "La tua volonta' non riesce piu' a proteggerti.",
+      "incantesimo": "tower of iron will"
+    },
+    {
+      "testo": "Non riesci piu' a tenere sgombra la mente.",
+      "incantesimo": "mindblank"
+    },
+    {
+      "testo": "Le tue capacita' tornano normali mentre la tua mente rallenta.",
+      "incantesimo": "intensify"
+    },
+    {
+      "testo": "Il tuo stato di ascesi ti fa sentire decisamente meglio!",
+      "incantesimo": "daimoku"
+    },
+    {
+      "testo": "La tua protezione magica scompare.",
+      "incantesimo": "manashield"
+    },
+    {
+      "testo": "La tua barriera psichica svanisce.",
+      "incantesimo": "mind over matter"
+    },
+    {
+      "testo": "La tua protezione di gruppo dal fuoco svanisce.",
+      "incantesimo": "protection from fire group"
+    },
+    {
+      "testo": "La tua protezione di gruppo dal freddo svanisce.",
+      "incantesimo": "protection from cold group"
+    },
+    {
+      "testo": "La tua protezione di gruppo dall'energia svanisce.",
+      "incantesimo": "protection from energy group"
+    },
+    {
+      "testo": "La tua protezione di gruppo dall'elettricita' svanisce.",
+      "incantesimo": "protection from electricity group"
+    },
+    {
+      "testo": "La tua armatura magica vacilla.",
+      "incantesimo": "armor",
+      "avviso": true
+    },
+    {
+      "testo": "Ti senti un po' piu' forte.",
+      "incantesimo": "chill touch",
+      "avviso": true
+    },
+    {
+      "testo": "Torni visibile per un momento, poi scompari di nuovo.",
+      "incantesimo": "invisibility",
+      "avviso": true
+    },
+    {
+      "testo": "Ti sembra di stare meglio, gli effetti del veleno sono meno forti ora.",
+      "incantesimo": "poison",
+      "avviso": true
+    },
+    {
+      "testo": "L'aura bianca che ti circonda inizia a diventare meno intensa.",
+      "incantesimo": "sanctuary",
+      "avviso": true
+    },
+    {
+      "testo": "Ti senti un po' piu' debole.",
+      "incantesimo": "strength",
+      "avviso": true
+    },
+    {
+      "testo": "Cominci a perdere la tua capacita' di infravisione.",
+      "incantesimo": "infravision",
+      "avviso": true
+    },
+    {
+      "testo": "Ti sembra di sentirti un po' piu' forte.",
+      "incantesimo": "weakness",
+      "avviso": true
+    },
+    {
+      "testo": "Per un attimo fatichi a respirare, stai perdendo la capacita' di respirare sott'acqua.",
+      "incantesimo": "water breath",
+      "avviso": true
+    },
+    {
+      "testo": "Ti senti un po' piu' pesante, stai perdendo la capacita' di volare.",
+      "incantesimo": "fly",
+      "avviso": true
+    },
+    {
+      "testo": "Il tuo scudo magico tremola per un attimo.",
+      "incantesimo": "shield",
+      "avviso": true
+    },
+    {
+      "testo": "Lo scudo di fuoco che ti avvolge proteggendoti perde di intensita'.",
+      "incantesimo": "fireshield",
+      "avviso": true
+    },
+    {
+      "testo": "La tua pelle inizia a perdere la consistenza del granito.",
+      "incantesimo": "stone skin",
+      "avviso": true
+    },
+    {
+      "testo": "I tuoi occhi brillano per un attimo.",
+      "incantesimo": "true sight",
+      "avviso": true
+    },
+    {
+      "testo": "L'alone rosa che ti circonda comincia a svanire.",
+      "incantesimo": "faerie fire",
+      "avviso": true
+    },
+    {
+      "testo": "Hai per un attimo la sensazione di cadere nel vuoto.",
+      "incantesimo": "group fly",
+      "avviso": true
+    },
+    {
+      "testo": "Le ragnatele che ti avvolgono si stanno indebolendo.",
+      "incantesimo": "web",
+      "avviso": true
+    },
+    {
+      "testo": "Inizi a perdere l'aiuto divino.",
+      "incantesimo": "aid",
+      "avviso": true
+    },
+    {
+      "testo": "Ti senti meno in contatto con gli alberi.",
+      "incantesimo": "tree travel",
+      "avviso": true
+    },
+    {
+      "testo": "Ti senti meno agile per un attimo.",
+      "incantesimo": "travelling",
+      "avviso": true
+    },
+    {
+      "testo": "Inizi a tornare visibile agli animali.",
+      "incantesimo": "invis to animals",
+      "avviso": true
+    },
+    {
+      "testo": "La tua resistenza al veleno diminuisce.",
+      "incantesimo": "slow poison",
+      "avviso": true
+    },
+    {
+      "testo": "Senti i tuoi muscoli meno intorpiditi.",
+      "incantesimo": "entangle",
+      "avviso": true
+    },
+    {
+      "testo": "La tua pelle sta perdendo la consistenza della corteccia.",
+      "incantesimo": "barkskin",
+      "avviso": true
+    },
+    {
+      "testo": "La tua armatura si raffredda un po'.",
+      "incantesimo": "heat stuff",
+      "avviso": true
+    },
+    {
+      "testo": "Stai perdendo la tua capacita' di scovare le trappole.",
+      "incantesimo": "find traps",
+      "avviso": true
+    },
+    {
+      "testo": "Sembra che il mondo stia diventando piu' veloce.",
+      "incantesimo": "haste",
+      "avviso": true
+    },
+    {
+      "testo": "Sembra che il mondo stia rallentando.",
+      "incantesimo": "slowness",
+      "avviso": true
+    },
+    {
+      "testo": "Fatichi a mantenere la concentrazione.",
+      "incantesimo": "mantra",
+      "avviso": true
+    },
+    {
+      "testo": "Una leggera vibrazione pervade le tue mani.",
+      "incantesimo": "quivering palm",
+      "avviso": true
+    },
+    {
+      "testo": "La tua immagine illusoria vacilla per un attimo.",
+      "incantesimo": "mirror images",
+      "avviso": true
+    },
+    {
+      "testo": "Le conversazioni della stanza si perdono in un mormorio indistinto.",
+      "incantesimo": "tspy",
+      "avviso": true
+    },
+    {
+      "testo": "Scorri le ultime pagine dell'incantesimo.",
+      "incantesimo": "memorizing",
+      "avviso": true
+    },
+    {
+      "testo": "Senti svanire l'oscurita' che ti avvolge.",
+      "incantesimo": "darkness",
+      "avviso": true
+    },
+    {
+      "testo": "Il globo di protezione attorno a te emette un bagliore.",
+      "incantesimo": "minor invulnerability",
+      "avviso": true
+    },
+    {
+      "testo": "Il globo di protezione attorno a te tremola per un secondo.",
+      "incantesimo": "major invulnerability",
+      "avviso": true
+    },
+    {
+      "testo": "Inizi a temere il tocco dei Non-Morti.",
+      "incantesimo": "protection from drain",
+      "avviso": true
+    },
+    {
+      "testo": "Inizi a temere il soffio dei draghi.",
+      "incantesimo": "protection from breath",
+      "avviso": true
+    },
+    {
+      "testo": "Lo scudo anti-magia intorno a te emette qualche scintilla.",
+      "incantesimo": "anti magic shell",
+      "avviso": true
+    },
+    {
+      "testo": "Cominci a riprenderti dal colpo di energia psionica.",
+      "incantesimo": "psionic blast",
+      "avviso": true
+    },
+    {
+      "testo": "Lentamente ti sembra di prendere il controllo.",
+      "incantesimo": "adrenalize",
+      "avviso": true
+    },
+    {
+      "testo": "Senti che i tuoi Dei ti stanno tornando a dare il loro favore.",
+      "incantesimo": "blessing",
+      "avviso": true
+    },
+    {
+      "testo": "Il tuo scudo psionico tremola per un attimo.",
+      "incantesimo": "psi shield",
+      "avviso": true
+    },
+    {
+      "testo": "La tua protezione dal Male sparisce per un momento.",
+      "incantesimo": "protection from evil group",
+      "avviso": true
+    },
+    {
+      "testo": "Cominci a perdere la capacita' di leggere il pensiero.",
+      "incantesimo": "esp",
+      "avviso": true
+    },
+    {
+      "testo": "Cominci a perdere la capacita' di comprendere i linguaggi.",
+      "incantesimo": "comprehend languages",
+      "avviso": true
+    },
+    {
+      "testo": "La tua protezione dal fuoco si indebolisce un attimo.",
+      "incantesimo": "protection from fire",
+      "avviso": true
+    },
+    {
+      "testo": "La tua protezione dal freddo si indebolisce un attimo.",
+      "incantesimo": "protection from cold",
+      "avviso": true
+    },
+    {
+      "testo": "La tua protezione dall'energia si indebolisce un attimo.",
+      "incantesimo": "protection from energy",
+      "avviso": true
+    },
+    {
+      "testo": "La tua protezione dall'elettricita' si indebolisce per un attimo.",
+      "incantesimo": "protection from electricity",
+      "avviso": true
+    },
+    {
+      "testo": "Il tuo globo di protezione dal soffio infuocato emette un bagliore ed inizia a pulsare.",
+      "incantesimo": "protection fire breath",
+      "avviso": true
+    },
+    {
+      "testo": "Il tuo globo di protezione dal soffio gelido emette un bagliore ed inizia a pulsare.",
+      "incantesimo": "protection frost breath",
+      "avviso": true
+    },
+    {
+      "testo": "Il tuo globo di protezione dal soffio elettrico emette un bagliore ed inizia a pulsare.",
+      "incantesimo": "protection electric breath",
+      "avviso": true
+    },
+    {
+      "testo": "Il tuo globo di protezione dal soffio acido emette un bagliore ed inizia a pulsare.",
+      "incantesimo": "protection acid breath",
+      "avviso": true
+    },
+    {
+      "testo": "Il tuo globo di protezione dal soffio gassoso emette un bagliore ed inizia a pulsare.",
+      "incantesimo": "protection gas breath",
+      "avviso": true
+    },
+    {
+      "testo": "Perdi per un momento il controllo del tuo occhio magico.",
+      "incantesimo": "wizardeye",
+      "avviso": true
+    },
+    {
+      "testo": "Ti sembra di perdere la concentrazione della mente sui luoghi che ti circondano.",
+      "incantesimo": "clairvoyance",
+      "avviso": true
+    },
+    {
+      "testo": "Inizi a perdere la percezione dei pericoli attorno a te.",
+      "incantesimo": "psionic danger sense",
+      "avviso": true
+    },
+    {
+      "testo": "Per un attimo hai la sensazione di cadere.",
+      "incantesimo": "levitation",
+      "avviso": true
+    },
+    {
+      "testo": "Perdi il controllo dalla tua mente e ti senti piu' debole, ma la sensazione passa subito.",
+      "incantesimo": "psionic strength",
+      "avviso": true
+    },
+    {
+      "testo": "La tua volonta' vacilla.",
+      "incantesimo": "tower of iron will",
+      "avviso": true
+    },
+    {
+      "testo": "Per un attimo ti sembra di non riuscire piu' a tenere sgombra la mente.",
+      "incantesimo": "mindblank",
+      "avviso": true
+    },
+    {
+      "testo": "La tua mente inizia a rallentare...",
+      "incantesimo": "intensify",
+      "avviso": true
+    },
+    {
+      "testo": "La protezione magica attorno al tuo corpo scompare per un attimo.",
+      "incantesimo": "manashield",
+      "avviso": true
+    },
+    {
+      "testo": "La tua barriera psichica vacilla.",
+      "incantesimo": "mind over matter",
+      "avviso": true
+    },
+    {
+      "testo": "La tua protezione di gruppo dal fuoco si indebolisce un attimo.",
+      "incantesimo": "protection from fire group",
+      "avviso": true
+    },
+    {
+      "testo": "La tua protezione di gruppo dal freddo si indebolisce un attimo.",
+      "incantesimo": "protection from cold group",
+      "avviso": true
+    },
+    {
+      "testo": "La tua protezione di gruppo dall'energia si indebolisce un attimo.",
+      "incantesimo": "protection from energy group",
+      "avviso": true
+    },
+    {
+      "testo": "La tua protezione di gruppo dall'elettricita' si indebolisce un attimo.",
+      "incantesimo": "protection from electricity group",
+      "avviso": true
+    }
+  ]
+}

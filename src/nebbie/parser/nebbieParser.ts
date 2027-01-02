@@ -1,5 +1,6 @@
 import { parseMudNumber } from '../prompt/promptParser';
 import defaultFormati from './formati.json';
+import fineServer from './fineIncantesimiServer.json';
 import type { Dir, ItemRow, NebbieEvents, RoomEvent, ScoreEvent } from './types';
 
 export type Formati = typeof defaultFormati;
@@ -56,6 +57,8 @@ interface Compiled {
   rumore: RegExp[];
   direzioni: Record<string, Dir>;
   fineIncantesimi: { regex: RegExp; incantesimo: string; avviso: boolean; parziale: boolean }[];
+  /** Fine e avviso di tutti gli incantesimi del server (frase intera → incantesimo). */
+  fineServer: Map<string, { incantesimo: string; avviso: boolean }>;
 }
 
 function compile(f: Formati): Compiled {
@@ -107,6 +110,12 @@ function compile(f: Formati): Compiled {
       avviso: 'avviso' in x && x.avviso === true,
       parziale: 'parziale' in x && x.parziale === true,
     })),
+    fineServer: new Map(
+      fineServer.fine.map((e) => [
+        `${'avviso' in e && e.avviso === true ? 'A' : 'F'}|${e.testo}`,
+        { incantesimo: e.incantesimo, avviso: 'avviso' in e && e.avviso === true },
+      ]),
+    ),
   };
 }
 
@@ -246,6 +255,7 @@ export class NebbieParser {
     } else if ((m = f.contenitore.exec(text))) {
       this.startList('containerList', m.groups!.titolo);
     } else {
+      let trovato = false;
       for (const end of f.fineIncantesimi) {
         if (end.regex.test(text)) {
           this.emit(
@@ -254,8 +264,15 @@ export class NebbieParser {
               ? { nome: end.incantesimo, avviso: false, parziale: true }
               : { nome: end.incantesimo, avviso: end.avviso },
           );
+          trovato = true;
           break;
         }
+      }
+      // Le regole scritte a mano sopra hanno la precedenza; poi l'elenco generato dal server.
+      if (!trovato) {
+        const t = text.trim();
+        const s = f.fineServer.get(`F|${t}`) ?? f.fineServer.get(`A|${t}`);
+        if (s) this.emit('affectEnd', { nome: s.incantesimo, avviso: s.avviso });
       }
       this.transport(text);
     }

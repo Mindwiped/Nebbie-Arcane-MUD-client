@@ -2,6 +2,18 @@
 
 ## Non rilasciato
 
+### Fine degli incantesimi: tutti quelli del server (2027-01-02)
+
+- Prima il client riconosceva solo 9 messaggi di fine incantesimo: sanctuary, bless, aid,
+  protection from evil, true sight, darkness e molti altri non si spegnevano mai nel pannello
+  Effetti (il timer sparisce solo col messaggio di fine).
+- Nuovo `src/nebbie/parser/fineIncantesimiServer.json`, generato dal sorgente del server
+  (`node tools/genera-fine-incantesimi.mjs`, dalle tabelle `spell_wear_off_msg` e
+  `spell_wear_off_soon_msg`): 170 messaggi, di cui 69 avvisi "sta per finire". Le regole scritte
+  a mano in `formati.json` hanno la precedenza. Le 24 frasi valide per più incantesimi (es. "Le
+  tue dimensioni tornano normali.") sono escluse: non dicono quale è finito. Da rigenerare quando
+  il server cambia i suoi messaggi.
+
 ## 0.3.2 (2026-12-29)
 
 ### Avviso di versione nuova a ogni avvio (2026-12-29)

@@ -1085,3 +1085,30 @@ describe('Reliquiario nella sessione (2026-11-17)', () => {
     );
   });
 });
+
+describe('Session: fine degli incantesimi dai messaggi del server', () => {
+  it("att li mette tra i timer e il messaggio di fine dell'aura bianca toglie sanctuary", async () => {
+    const t = await connected();
+    t.emit({ type: 'lines', lines: [t.line('Rigel H481 M493 V247 X-1 [S] */*>>', true)] });
+    await t.session.sendInput('att');
+    t.emit({
+      type: 'lines',
+      lines: [
+        t.line('Spells attivi:'),
+        t.line('--------------'),
+        t.line("Spell : 'sanctuary' - 3"),
+        t.line("Spell : 'armor' - 1"),
+        t.line('Rigel H481 M493 V247 X-1 [S] */*>>'),
+      ],
+    });
+    expect(t.session.state.timers.map((x) => x.nome).sort()).toEqual(['armor', 'sanctuary']);
+    t.emit({
+      type: 'lines',
+      lines: [
+        t.line("L'aura bianca che ti circondava svanisce."),
+        t.line('Rigel H481 M493 V247 X-1 [] */*>>'),
+      ],
+    });
+    expect(t.session.state.timers.map((x) => x.nome)).toEqual(['armor']);
+  });
+});

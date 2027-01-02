@@ -254,6 +254,33 @@ describe('altri formati documentati', () => {
     ]);
   });
 
+  it('fine e avviso degli incantesimi dal server: sanctuary, bless, aid, true sight…', () => {
+    const fine = (riga: string) => ofType(feedLines([riga]), 'affectEnd');
+    expect(fine("L'aura bianca che ti circondava svanisce.")).toEqual([
+      { nome: 'sanctuary', avviso: false },
+    ]);
+    expect(fine("L'aura bianca che ti circonda inizia a diventare meno intensa.")).toEqual([
+      { nome: 'sanctuary', avviso: true },
+    ]);
+    expect(fine('Senti svanire la benedizione Divina.')).toEqual([
+      { nome: 'bless', avviso: false },
+    ]);
+    expect(fine("Perdi l'aiuto Divino.")).toEqual([{ nome: 'aid', avviso: false }]);
+    expect(fine('Senti svanire la protezione dal Male.')).toEqual([
+      { nome: 'protection from evil', avviso: false },
+    ]);
+    expect(fine('La tua visione torna normale.')).toEqual([{ nome: 'true sight', avviso: false }]);
+    // le regole scritte a mano hanno la precedenza sull'elenco del server
+    expect(fine('La tua armatura magica si dissolve.')).toEqual([{ nome: 'armor', avviso: false }]);
+  });
+
+  it('un testo simile ma non uguale, o detto di altri, non finisce nessun incantesimo', () => {
+    const fine = (riga: string) => ofType(feedLines([riga]), 'affectEnd');
+    expect(fine('Senti svanire la benedizione Divina. Davvero?')).toEqual([]);
+    expect(fine("L'aura bianca che avvolgeva il corpo di Taita si spegne.")).toEqual([]);
+    expect(fine('Le tue dimensioni tornano normali.')).toEqual([]); // vale per più incantesimi
+  });
+
   it('riga di oggetto e nomi normalizzati', () => {
     expect(parseItem(3, 'Spada (in pessime condizioni) [2]')).toEqual({
       pos: 3,
