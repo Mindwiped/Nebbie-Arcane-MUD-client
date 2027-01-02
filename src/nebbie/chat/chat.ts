@@ -5,7 +5,8 @@
  *
  * Formati reali (log di dicembre 2026):
  * - gruppo: `[Mirach] dice al gruppo 'chi manca?'`, `Tu dici al gruppo '…'`
- * - tell: `[Antares] ti dice '…'`, `Tu dici a Antares '…'`
+ * - tell: `[Antares] ti dice '…'`, `Tu dici a Antares '…'`,
+ *   `[Antares] ti manda il messaggio '…'`, `Mandi a Antares il messaggio '…'`
  * - stanza: `[Altair] vi dice 'andiamo?'`, `Tu dici '…'`
  * - grida: `[Mizar] grida 'rivo'`, `[X] urla '…'`, `Tu gridi '…'`
  *
@@ -13,11 +14,12 @@
  * l'apice di chiusura continua nelle righe dopo (un identify incollato in un tell), fino
  * all'apice, al prompt o a MAX_RIGHE righe.
  */
-export type ChatKind = 'gruppo' | 'tell' | 'stanza' | 'grida';
+export type ChatKind = 'gruppo' | 'tell' | 'mess' | 'stanza' | 'grida';
 
 export const CHAT_KINDS: { tipo: ChatKind; nome: string }[] = [
   { tipo: 'gruppo', nome: 'Gruppo' },
   { tipo: 'tell', nome: 'Tell' },
+  { tipo: 'mess', nome: 'Mess' },
   { tipo: 'stanza', nome: 'Stanza' },
   { tipo: 'grida', nome: 'Grida' },
 ];
@@ -51,6 +53,15 @@ const RULES: [RegExp, (m: RegExpExecArray) => Match][] = [
   [/^Tu dici al gruppo '(.*)$/, (m) => ({ tipo: 'gruppo', da: 'Tu', resto: m[1], mio: true })],
   [/^\[([^\]]+)\] ti dice '(.*)$/, (m) => ({ tipo: 'tell', da: m[1], resto: m[2], mio: false })],
   [/^Tu dici a (.+?) '(.*)$/, (m) => ({ tipo: 'tell', da: 'Tu', a: m[1], resto: m[2], mio: true })],
+  // messaggio (comando `messaggio`, log del 2027-01-02): categoria a parte dai tell
+  [
+    /^\[([^\]]+)\] ti manda il messaggio '(.*)$/,
+    (m) => ({ tipo: 'mess', da: m[1], resto: m[2], mio: false }),
+  ],
+  [
+    /^Mandi a (.+?) il messaggio '(.*)$/,
+    (m) => ({ tipo: 'mess', da: 'Tu', a: m[1], resto: m[2], mio: true }),
+  ],
   [/^\[([^\]]+)\] vi dice '(.*)$/, (m) => ({ tipo: 'stanza', da: m[1], resto: m[2], mio: false })],
   [/^Tu dici '(.*)$/, (m) => ({ tipo: 'stanza', da: 'Tu', resto: m[1], mio: true })],
   [

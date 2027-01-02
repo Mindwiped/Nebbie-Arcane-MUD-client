@@ -24,6 +24,21 @@ describe('messaggi dei giocatori (log reali di dicembre 2026)', () => {
       a: 'Antares',
       testo: 'sai chi sono?',
     });
+    expect(
+      parseChat("[Pandora] ti manda il messaggio 'brao, ma lo hai rifatto da 0?'"),
+    ).toMatchObject({
+      tipo: 'mess',
+      da: 'Pandora',
+      mio: false,
+      testo: 'brao, ma lo hai rifatto da 0?',
+    });
+    expect(parseChat("Mandi a Pandora il messaggio 'hola'")).toMatchObject({
+      tipo: 'mess',
+      da: 'Tu',
+      a: 'Pandora',
+      mio: true,
+      testo: 'hola',
+    });
     expect(parseChat("[Altair] vi dice 'andiamo?'")).toMatchObject({ tipo: 'stanza' });
     expect(parseChat("Tu dici 'sera'")).toMatchObject({ tipo: 'stanza', mio: true });
     expect(parseChat("[Mizar] grida 'rivo'")).toMatchObject({ tipo: 'grida', testo: 'rivo' });

@@ -14,6 +14,7 @@
   const DEFAULT: Record<ChatKind, boolean> = {
     gruppo: true,
     tell: true,
+    mess: true,
     stanza: false,
     grida: false,
   };
@@ -79,7 +80,13 @@
     return m.mio && m.a ? `Tu → ${m.a}` : m.da;
   }
 
-  const SIGLA: Record<ChatKind, string> = { gruppo: 'G', tell: 'T', stanza: 'S', grida: '!' };
+  const SIGLA: Record<ChatKind, string> = {
+    gruppo: 'G',
+    tell: 'T',
+    mess: 'M',
+    stanza: 'S',
+    grida: '!',
+  };
 </script>
 
 <div class="panel">
@@ -203,6 +210,11 @@
   .kind.tell,
   .tell .who {
     color: var(--tag-purple-fg);
+  }
+  .mess .tag,
+  .kind.mess,
+  .mess .who {
+    color: var(--c-red);
   }
   .stanza .tag,
   .kind.stanza,

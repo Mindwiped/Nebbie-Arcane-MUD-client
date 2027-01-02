@@ -114,7 +114,7 @@ export interface SessionState {
   att?: { incantesimi: { nome: string; durata: number }[]; letto: number };
   /** Statistiche della sessione (XP, mob uccisi, monete…). */
   stats: StatsSnapshot;
-  /** Messaggi dei giocatori (gruppo, tell, stanza, grida) per il pannello Messaggi. */
+  /** Messaggi dei giocatori (gruppo, tell, mess, stanza, grida) per il pannello Messaggi. */
   chat: ChatMessage[];
   /** Timer degli incantesimi attivi, in ordine di scadenza. */
   timers: AffectTimer[];
